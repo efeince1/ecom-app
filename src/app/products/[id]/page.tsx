@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ImageOff } from "lucide-react";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { Badge } from "@/components/ui/badge";
 import { prisma } from "@/lib/prisma";
 import { CATEGORY_LABELS, formatPrice, isValidObjectId } from "@/lib/products";
@@ -83,7 +84,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
           <p className="whitespace-pre-line text-muted-foreground">{product.description}</p>
 
-          {/* Step 5: "Add to cart" goes here */}
+          <AddToCartButton productId={product.id} currency={product.currency} stock={product.stock} />
         </div>
       </article>
     </div>
