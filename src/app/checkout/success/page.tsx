@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ClearCart } from "@/components/cart/clear-cart";
 import { auth0 } from "@/lib/auth0";
 import { formatPrice } from "@/lib/products";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 
 type SuccessPageProps = {
   searchParams: Promise<{ session_id?: string }>;
@@ -42,7 +42,7 @@ export default async function CheckoutSuccessPage({ searchParams }: SuccessPageP
   // Never trust the URL alone: ask Stripe what really happened
   let checkout: Stripe.Checkout.Session;
   try {
-    checkout = await stripe.checkout.sessions.retrieve(sessionId, { expand: ["line_items"] });
+    checkout = await getStripe().checkout.sessions.retrieve(sessionId, { expand: ["line_items"] });
   } catch {
     return <InfoMessage title="Order not found" text="We couldn't find this order." />;
   }

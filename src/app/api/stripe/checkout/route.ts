@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isValidObjectId } from "@/lib/products";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 import { withAuth } from "@/lib/with-auth";
 
 const checkoutSchema = z.object({
@@ -70,7 +70,7 @@ export const POST = withAuth(async (request, session) => {
   const baseUrl = process.env.APP_BASE_URL;
 
   try {
-    const checkoutSession = await stripe.checkout.sessions.create({
+    const checkoutSession = await getStripe().checkout.sessions.create({
       mode: "payment",
       line_items: products.map((product) => ({
         price: product.stripePriceId, // Stripe charges the amount stored on this Price

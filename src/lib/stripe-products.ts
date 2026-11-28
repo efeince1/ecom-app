@@ -1,6 +1,6 @@
 import "server-only";
 import type { Currency } from "@prisma/client";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 
 const MAX_STRIPE_IMAGES = 8; // Stripe accepts at most 8 product images
 
@@ -24,7 +24,7 @@ function productFields(input: StripeProductInput) {
 
 /** Creates a Stripe Product with a default Price. */
 export async function createStripeProduct(input: StripeProductInput) {
-  const product = await stripe.products.create({
+  const product = await getStripe().products.create({
     ...productFields(input),
     default_price_data: {
       currency: input.currency.toLowerCase(), // "EUR" → "eur"
@@ -44,7 +44,7 @@ export async function createStripeProduct(input: StripeProductInput) {
 
 /** Stores our MongoDB id on the Stripe product, so it's easy to find in the dashboard. */
 export async function linkStripeProduct(stripeProductId: string, mongoId: string) {
-  await stripe.products.update(stripeProductId, { metadata: { mongoId } });
+  await getStripe().products.update(stripeProductId, { metadata: { mongoId } });
 }
 
 /**
@@ -59,24 +59,24 @@ export async function updateStripeProduct(
   priceChanged: boolean
 ): Promise<{ stripePriceId: string; replacedPriceId: string | null }> {
   if (!priceChanged) {
-    await stripe.products.update(stripeProductId, productFields(input));
+    await getStripe().products.update(stripeProductId, productFields(input));
     return { stripePriceId: currentPriceId, replacedPriceId: null };
   }
 
-  const newPrice = await stripe.prices.create({
+  const newPrice = await getStripe().prices.create({
     product: stripeProductId,
     currency: input.currency.toLowerCase(),
     unit_amount: input.priceCents,
   });
 
   try {
-    await stripe.products.update(stripeProductId, {
+    await getStripe().products.update(stripeProductId, {
       ...productFields(input),
       default_price: newPrice.id,
     });
   } catch (error) {
     // Don't leave an unused active price behind
-    await stripe.prices.update(newPrice.id, { active: false }).catch(() => {});
+    await getStripe().prices.update(newPrice.id, { active: false }).catch(() => {});
     throw error;
   }
 
@@ -85,23 +85,23 @@ export async function updateStripeProduct(
 
 /** Undo a price change: make the old price the default again and archive the new one. */
 export async function rollbackStripePrice(stripeProductId: string, oldPriceId: string, newPriceId: string) {
-  await stripe.products.update(stripeProductId, { default_price: oldPriceId });
-  await stripe.prices.update(newPriceId, { active: false });
+  await getStripe().products.update(stripeProductId, { default_price: oldPriceId });
+  await getStripe().prices.update(newPriceId, { active: false });
 }
 
 export async function archiveStripePrice(stripePriceId: string) {
-  await stripe.prices.update(stripePriceId, { active: false });
+  await getStripe().prices.update(stripePriceId, { active: false });
 }
 
 /** Archives the product and its price (Stripe doesn't allow deleting products with prices). */
 export async function archiveStripeProduct(stripeProductId: string, stripePriceId: string) {
-  await stripe.products.update(stripeProductId, { active: false });
+  await getStripe().products.update(stripeProductId, { active: false });
 
   try {
-    await stripe.prices.update(stripePriceId, { active: false });
+    await getStripe().prices.update(stripePriceId, { active: false });
   } catch {
     // A product's default price must stay active: remove it as default, then archive it
-    await stripe.products.update(stripeProductId, { default_price: "" });
-    await stripe.prices.update(stripePriceId, { active: false });
+    await getStripe().products.update(stripeProductId, { default_price: "" });
+    await getStripe().prices.update(stripePriceId, { active: false });
   }
 }
