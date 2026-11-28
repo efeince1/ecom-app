@@ -9,6 +9,7 @@ import { getSelectedFiles, validateImages } from "@/lib/images";
 import { prisma } from "@/lib/prisma";
 import { productSchema, readProductForm } from "@/lib/validations/product";
 import type { ProductFormState } from "@/types/product";
+import { isValidObjectId } from "@/lib/products";
 
 export async function createProduct(
   _prevState: ProductFormState,
@@ -59,4 +60,42 @@ export async function createProduct(
 
   revalidatePath("/admin/products");
   redirect("/admin/products");
+}
+export type DeleteProductResult = { success: boolean; message: string };
+
+export async function deleteProduct(productId: string): Promise<DeleteProductResult> {
+  // 1. Only admins
+  const session = await getAdminSession();
+  if (!session) {
+    return { success: false, message: "You are not allowed to do this." };
+  }
+
+  // 2. Find the product (we need its image URLs)
+  if (!isValidObjectId(productId)) {
+    return { success: false, message: "Product not found." };
+  }
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { imageUrls: true },
+  });
+  if (!product) {
+    return { success: false, message: "Product not found." };
+  }
+
+  // 3. Delete images from Vercel Blob first
+  try {
+    await deleteImages(product.imageUrls);
+  } catch {
+    return { success: false, message: "Could not delete the product images. Please try again." };
+  }
+
+  // 4. Then delete the product from MongoDB
+  try {
+    await prisma.product.delete({ where: { id: productId } });
+  } catch {
+    return { success: false, message: "Images were deleted, but the product could not be removed. Please try again." };
+  }
+
+  revalidatePath("/admin/products");
+  return { success: true, message: "Product deleted." };
 }

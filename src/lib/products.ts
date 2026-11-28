@@ -29,3 +29,7 @@ export function formatPrice(priceCents: number, currency: Currency) {
 export function centsToInput(priceCents: number) {
   return (priceCents / 100).toFixed(2);
 }
+/** MongoDB ObjectIds are 24 hex characters. Prisma throws on anything else. */
+export function isValidObjectId(id: string) {
+  return /^[a-f\d]{24}$/i.test(id);
+}
