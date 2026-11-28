@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MiniCommerce
 
-## Getting Started
+Educational full-stack e-commerce app built with Next.js for the Jr. Front End Developer course.
 
-First, run the development server:
+## Tech stack
+
+- Next.js 16 (App Router, TypeScript)
+- Tailwind CSS + shadcn/ui, light/dark theme with next-themes
+- Auth0 (`@auth0/nextjs-auth0` v4) for authentication and roles
+- MongoDB Atlas + Prisma 6
+
+## Features (Lesson 38)
+
+- Sign up, login and logout with Auth0
+- Responsive navbar (Home | Cart | Admin | Login) with cart icon and mobile menu
+- Light / dark / system theme
+- Protected user routes (`/profile`), checked in `src/proxy.ts` and in the `(logged-in-user-only)` layout
+- Protected admin routes (`/admin`) using an Auth0 `admin` role; non-admins are redirected to `/unauthorized`
+- Profile page where users can view and update their name, contact email, theme and shipping address (saved in MongoDB)
+
+## Getting started
 
 ```bash
+npm install
+npx prisma db push
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create a `.env.local` file:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+AUTH0_DOMAIN=
+AUTH0_CLIENT_ID=
+AUTH0_CLIENT_SECRET=
+AUTH0_SECRET=
+APP_BASE_URL=http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+And a `.env` file (used by Prisma):
 
-## Learn More
+```env
+DATABASE_URL="mongodb+srv://<user>:<password>@<cluster>/minicommerce?retryWrites=true&w=majority"
+```
 
-To learn more about Next.js, take a look at the following resources:
+### Auth0 setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Allowed Callback URLs: `http://localhost:3000/auth/callback`
+- Allowed Logout URLs: `http://localhost:3000`
+- Create an `admin` role and a Post Login Action that adds `event.authorization.roles` to the ID token as the `https://minicommerce.app/roles` claim.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+├── app/
+│   ├── (logged-in-user-only)/   # pages for logged-in users
+│   │   ├── layout.tsx
+│   │   └── profile/
+│   ├── admin/                   # admin-only pages
+│   ├── cart/
+│   ├── unauthorized/
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/                  # navbar, theme, shadcn/ui
+├── lib/                         # auth0, prisma, roles, user helpers
+└── proxy.ts                     # Auth0 + route protection
+```
