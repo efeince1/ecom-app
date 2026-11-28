@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ImageOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CheckoutButton } from "@/components/cart/checkout-button";
 import { QuantityInput } from "@/components/cart/quantity-input";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice } from "@/lib/products";
@@ -248,7 +249,7 @@ export function CartView() {
           Taxes and shipping are calculated at checkout.
         </p>
 
-        {/* Step 6: checkout button (uses canCheckout) */}
+        <CheckoutButton items={items} disabled={!canCheckout} />
         {!canCheckout && available.length > 0 && (
           <p className="text-xs text-destructive">
             Please fix the issues above to continue.
