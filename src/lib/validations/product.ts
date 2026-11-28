@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CATEGORIES, CURRENCIES } from "@/lib/products";
+import type { ProductFormValues } from "@/types/product";
 
 export const productSchema = z.object({
   name: z
@@ -30,3 +31,17 @@ export const productSchema = z.object({
 });
 
 export type ProductInput = z.output<typeof productSchema>;
+/** Reads only the fields we allow from the submitted form. */
+export function readProductForm(formData: FormData): ProductFormValues {
+  const text = (key: string) => String(formData.get(key) ?? "");
+
+  return {
+    name: text("name"),
+    description: text("description"),
+    price: text("price"),
+    currency: text("currency"),
+    category: text("category"),
+    stock: text("stock"),
+    isActive: formData.get("isActive") === "on",
+  };
+}
