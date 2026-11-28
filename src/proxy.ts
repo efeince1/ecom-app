@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth0 } from "./lib/auth0";
+import { isAdmin } from "./lib/roles";
 
 // Pages that require a logged-in user
 const protectedRoutes = ["/profile", "/orders"];
+// Pages that require an admin user
+const adminRoutes = ["/admin"];
 
 function matches(pathname: string, routes: string[]) {
   return routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
@@ -17,13 +20,20 @@ export async function proxy(request: NextRequest) {
     return authResponse;
   }
 
-  if (matches(pathname, protectedRoutes)) {
+  const needsUser = matches(pathname, protectedRoutes);
+  const needsAdmin = matches(pathname, adminRoutes);
+
+  if (needsUser || needsAdmin) {
     const session = await auth0.getSession(request);
 
     if (!session) {
       const loginUrl = new URL("/auth/login", request.nextUrl.origin);
       loginUrl.searchParams.set("returnTo", pathname);
       return NextResponse.redirect(loginUrl);
+    }
+
+    if (needsAdmin && !isAdmin(session.user)) {
+      return NextResponse.redirect(new URL("/unauthorized", request.nextUrl.origin));
     }
   }
 

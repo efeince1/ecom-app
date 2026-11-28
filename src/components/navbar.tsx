@@ -26,18 +26,19 @@ import { cn } from "@/lib/utils";
 
 type NavUser = { name?: string; email?: string };
 
-type NavbarProps = { user: NavUser | null };
+type NavbarProps = { user: NavUser | null; isAdmin: boolean };
 
 const links = [
   { href: "/", label: "Home" },
   { href: "/cart", label: "Cart" },
-  { href: "/admin", label: "Admin" },
+  { href: "/admin", label: "Admin", adminOnly: true },
 ];
 
-export function Navbar({ user }: NavbarProps) {
+export function Navbar({ user, isAdmin }: NavbarProps) {
   const pathname = usePathname();
   const cartCount = 0; // TODO: will come from the cart later
   const displayName = user?.name ?? user?.email ?? "Account";
+  const visibleLinks = links.filter((link) => !link.adminOnly || isAdmin);
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur">
@@ -49,7 +50,7 @@ export function Navbar({ user }: NavbarProps) {
 
         {/* Desktop links */}
         <ul className="hidden items-center gap-1 md:flex">
-          {links.map((link) => {
+          {visibleLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
               <li key={link.href}>
@@ -125,7 +126,7 @@ export function Navbar({ user }: NavbarProps) {
                 <SheetTitle>{user ? displayName : "Menu"}</SheetTitle>
               </SheetHeader>
               <ul className="flex flex-col gap-1 px-4">
-                {links.map((link) => (
+                {visibleLinks.map((link) => (
                   <li key={link.href}>
                     <SheetClose asChild>
                       <Link
