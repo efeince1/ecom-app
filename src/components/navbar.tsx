@@ -2,9 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ShoppingCart, Store } from "lucide-react";
+import { CircleUser, LogOut, Menu, ShoppingCart, Store, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetClose,
@@ -16,15 +24,20 @@ import {
 import { ModeToggle } from "@/components/mode-toggle";
 import { cn } from "@/lib/utils";
 
+type NavUser = { name?: string; email?: string };
+
+type NavbarProps = { user: NavUser | null };
+
 const links = [
   { href: "/", label: "Home" },
   { href: "/cart", label: "Cart" },
   { href: "/admin", label: "Admin" },
 ];
 
-export function Navbar() {
+export function Navbar({ user }: NavbarProps) {
   const pathname = usePathname();
   const cartCount = 0; // TODO: will come from the cart later
+  const displayName = user?.name ?? user?.email ?? "Account";
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur">
@@ -63,10 +76,42 @@ export function Navbar() {
 
           <ModeToggle />
 
-          {/* Auth0 routes need a full page load, so use <a>, not <Link> */}
-          <Button asChild className="hidden md:inline-flex">
-            <a href="/auth/login">Login</a>
-          </Button>
+          {/* Desktop auth (Auth0 routes need <a>, not <Link>) */}
+          <div className="hidden items-center gap-2 md:flex">
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="gap-2">
+                    <CircleUser className="size-5" aria-hidden="true" />
+                    <span className="max-w-40 truncate">{displayName}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                      <UserRound className="size-4" /> Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href="/auth/logout">
+                      <LogOut className="size-4" /> Logout
+                    </a>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Button asChild variant="ghost">
+                  <a href="/auth/login">Login</a>
+                </Button>
+                <Button asChild>
+                  <a href="/auth/login?screen_hint=signup">Sign up</a>
+                </Button>
+              </>
+            )}
+          </div>
 
           {/* Mobile menu */}
           <Sheet>
@@ -77,7 +122,7 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent side="right">
               <SheetHeader>
-                <SheetTitle>Menu</SheetTitle>
+                <SheetTitle>{user ? displayName : "Menu"}</SheetTitle>
               </SheetHeader>
               <ul className="flex flex-col gap-1 px-4">
                 {links.map((link) => (
@@ -95,11 +140,36 @@ export function Navbar() {
                     </SheetClose>
                   </li>
                 ))}
-                <li className="mt-2">
-                  <Button asChild className="w-full">
-                    <a href="/auth/login">Login</a>
-                  </Button>
-                </li>
+
+                {user ? (
+                  <>
+                    <li>
+                      <SheetClose asChild>
+                        <Link href="/profile" className="block rounded-md px-3 py-2 hover:bg-accent">
+                          Profile
+                        </Link>
+                      </SheetClose>
+                    </li>
+                    <li className="mt-2">
+                      <Button asChild variant="outline" className="w-full">
+                        <a href="/auth/logout">Logout</a>
+                      </Button>
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li className="mt-2">
+                      <Button asChild variant="outline" className="w-full">
+                        <a href="/auth/login">Login</a>
+                      </Button>
+                    </li>
+                    <li>
+                      <Button asChild className="w-full">
+                        <a href="/auth/login?screen_hint=signup">Sign up</a>
+                      </Button>
+                    </li>
+                  </>
+                )}
               </ul>
             </SheetContent>
           </Sheet>
