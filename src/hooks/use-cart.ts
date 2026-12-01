@@ -5,7 +5,7 @@ import type { Currency } from "@prisma/client";
 import { CURRENCIES } from "@/lib/products";
 import type { CartItem } from "@/types/cart";
 
-const STORAGE_KEY = "minicommerce-cart";
+export const STORAGE_KEY = "minicommerce-cart";
 const EMPTY_CART: CartItem[] = [];
 const listeners = new Set<() => void>();
 
