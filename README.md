@@ -126,3 +126,37 @@ src/
 ├── types/
 └── proxy.ts                     # Auth0 + page protection
 ```
+
+## Testing
+
+Unit and snapshot tests use **Jest**, **React Testing Library** and **user-event**.
+They need no network, database or real keys: Auth0, Prisma and Stripe are mocked.
+
+```bash
+npm test               # run all tests
+npm run test:watch     # re-run tests on save
+npm run test:coverage  # coverage report in coverage/lcov-report/index.html
+```
+
+### What is tested
+
+Critical, error-prone code first:
+
+| Area | Files | Covers |
+|---|---|---|
+| Roles | `lib/roles.ts` | Admin detection: only real arrays in our claim, exact matches |
+| Auth guards | `proxy.ts`, `lib/admin.ts`, `lib/with-auth.ts`, `lib/user.ts` | Login redirect with `returnTo`, `/unauthorized`, 401, admin check for Server Actions, role saved to the DB |
+| Checkout | `app/api/stripe/checkout/route.ts` | Validation, stock and currency checks, prices only from the DB, `metadata.auth0UserId` |
+| Cart | `hooks/use-cart.ts` | Stock limit, currency rule, untrusted localStorage data, sync between tabs |
+| Money and input | `lib/validations/product.ts`, `lib/products.ts`, `lib/images.ts` | Price to cents (rounding, comma), formatting, ObjectIds, image limits |
+| Components | `QuantityInput`, `ProductCard`, `AddToCartButton` | User interactions, accessibility roles, one snapshot |
+
+### Conventions
+
+- Test files live next to the code: `roles.ts` → `roles.test.ts`.
+- Server-side tests start with a `@jest-environment node` docblock; component tests run in jsdom.
+- Only boundaries are mocked (Auth0, Prisma, Stripe, `next/image`), never our own functions.
+- `server-only` is mapped to an empty module in `jest.config.ts`, so server files can be imported in tests.
+- Snapshots: read the diff before running `npx jest -u`; commit `.snap` files.
+
+CI (GitHub Actions) runs lint and tests on every pull request; the Vercel preview build type-checks the test files.

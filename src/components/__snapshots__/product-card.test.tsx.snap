@@ -1,0 +1,36 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`ProductCard matches the saved snapshot 1`] = `
+<a
+  class="group flex h-full flex-col overflow-hidden rounded-lg border transition-shadow hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+  href="/products/507f1f77bcf86cd799439011"
+>
+  <div
+    class="relative aspect-square bg-muted"
+  >
+    <img
+      alt=""
+      src="https://example.com/lamp-1.jpg"
+    />
+  </div>
+  <div
+    class="flex flex-1 flex-col gap-1 p-3"
+  >
+    <p
+      class="text-xs text-muted-foreground"
+    >
+      Home
+    </p>
+    <h2
+      class="line-clamp-2 font-medium"
+    >
+      Desk Lamp
+    </h2>
+    <p
+      class="mt-auto pt-2 font-semibold"
+    >
+      €19.99
+    </p>
+  </div>
+</a>
+`;

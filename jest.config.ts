@@ -1,0 +1,34 @@
+import type { Config } from 'jest'
+import nextJest from 'next/jest.js'
+
+// Loads next.config.ts and .env files, and compiles TS/JSX with SWC
+const createJestConfig = nextJest({ dir: './' })
+
+const config: Config = {
+  // Browser-like environment by default (components, the cart hook).
+  // Server-side test files switch to Node with a @jest-environment docblock.
+  testEnvironment: 'jsdom',
+
+  // Adds jest-dom matchers (toBeInTheDocument, toBeDisabled, ...) to every test file
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+
+  moduleNameMapper: {
+    // Must match "paths" in tsconfig.json: "@/*" → "./src/*"
+    '^@/(.*)$': '<rootDir>/src/$1',
+    // See test/empty-module.ts
+    '^server-only$': '<rootDir>/test/empty-module.ts',
+  },
+
+  // Reset call counts of every mock before each test
+  clearMocks: true,
+
+  // Coverage only with `npm run test:coverage`, not on every run
+  coverageProvider: 'v8',
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/components/ui/**', // shadcn components: library code, not ours
+    '!src/**/*.d.ts',
+  ],
+}
+
+export default createJestConfig(config)
