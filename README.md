@@ -4,11 +4,12 @@ Educational full-stack e-commerce app built with Next.js for the Jr. Front End D
 
 ## Tech stack
 
-- Next.js 16 (App Router, TypeScript, Cache Components)
+- Next.js 16 (App Router, TypeScript, Cache Components, Route Handlers)
 - Tailwind CSS + shadcn/ui (Radix), light/dark theme with next-themes
 - Auth0 (`@auth0/nextjs-auth0` v4) for authentication and roles
 - MongoDB Atlas + Prisma 6
 - Vercel Blob for product images
+- Stripe (Products API + Checkout) for payments, test mode
 - Zod for validation
 
 ## Features
@@ -16,7 +17,7 @@ Educational full-stack e-commerce app built with Next.js for the Jr. Front End D
 ### Lesson 38 – Auth, theming and protected routes
 
 - Sign up, login and logout with Auth0
-- Responsive navbar (Home | Cart | Admin | Login) with cart icon and mobile menu
+- Responsive navbar (Home | Cart | Admin | Login) with cart count and mobile menu
 - Light / dark / system theme
 - Protected user routes (`/profile`), checked in `src/proxy.ts` and in the `(logged-in-user-only)` layout
 - Protected admin routes (`/admin`) using an Auth0 `admin` role; non-admins are redirected to `/unauthorized`
@@ -24,14 +25,24 @@ Educational full-stack e-commerce app built with Next.js for the Jr. Front End D
 
 ### Lesson 39 – Product management (admin)
 
-- **Create product** (`/admin/products/new`) with multiple image upload (JPEG/PNG/WebP, max 2 MB each, up to 5 images), previews and client + server validation
-- Images are uploaded to **Vercel Blob**; their URLs are stored in `Product.imageUrls`
-- **Product list** (`/admin/products`) with image, price, stock, status and an Edit link
-- **Edit product** (`/admin/products/[id]/edit`): update details, remove existing images and add new ones
-  - `id`, `createdAt` and `updatedAt` are read-only; only whitelisted fields are saved on the server
-  - Only image URLs that belong to the product can be kept
-- **Delete product** with a confirmation dialog: images are deleted from Vercel Blob first, then the product from MongoDB
-- If saving fails after an upload, the uploaded images are removed again (no orphan files)
+- Create product with multiple image upload (JPEG/PNG/WebP, max 2 MB each, up to 5), previews and client + server validation
+- Images are stored in Vercel Blob; their URLs in `Product.imageUrls`
+- Product list with an Edit link; edit details, remove and add images
+- `id`, `createdAt` and `updatedAt` are read-only; only whitelisted fields are saved
+- Delete with confirmation: images are removed from Vercel Blob, then the product from MongoDB
+
+### Lesson 40 – Stripe products, cart and checkout
+
+- **Stripe sync (admin):**
+  - Creating a product creates a Stripe Product with a default Price
+  - Editing updates the Stripe Product; a price or currency change creates a new Price, makes it the default and archives the old one (Stripe prices can't be changed)
+  - Deleting archives the Stripe Product and its Price (Stripe doesn't delete products with prices)
+  - Every product in MongoDB has `stripeProductId` and `stripePriceId` (required fields); existing products were synced with `scripts/sync-stripe-products.mjs`
+  - If saving to MongoDB fails, Stripe and Blob changes are rolled back
+- **Storefront:** home page with active products, product detail page (`/products/[id]`)
+- **Cart (localStorage):** add with quantity and stock limits, change quantity, remove, cart count in the navbar, sync between tabs. Prices are always loaded fresh from `GET /api/products`. One currency per cart.
+- **Checkout:** `POST /api/stripe/checkout` (Route Handler wrapped in a shared `withAuth` helper, returns 401 when logged out) reads prices and stock from MongoDB and creates a Stripe Checkout Session with `stripePriceId` line items
+- **Success page** (`/checkout/success`) verifies the session with Stripe, only shows it to the user who paid, and clears the cart; canceling returns to the cart with a message
 
 ## Getting started
 
@@ -50,6 +61,7 @@ AUTH0_CLIENT_SECRET=
 AUTH0_SECRET=
 APP_BASE_URL=http://localhost:3000
 BLOB_READ_WRITE_TOKEN=
+STRIPE_SECRET_KEY=sk_test_...
 ```
 
 And a `.env` file (used by Prisma):
@@ -74,28 +86,43 @@ npx vercel blob create-store minicommerce-images --access public --yes
 npx vercel env pull .env.vercel   # copy BLOB_READ_WRITE_TOKEN, then delete this file
 ```
 
+### Stripe setup
+
+1. Use a Stripe **sandbox / test mode** account and copy the secret key (`sk_test_...`) from Developers → API keys into `.env.local`.
+2. Products that existed before the Stripe integration can be synced once with:
+
+   ```bash
+   node --env-file=.env --env-file=.env.local scripts/sync-stripe-products.mjs
+   ```
+
+3. Test cards: `4242 4242 4242 4242` (success), `4000 0025 0000 3155` (3D Secure), `4000 0000 0000 9995` (declined). Any future date and any CVC.
+
 ## Project structure
 
 ```
 prisma/
 └── schema.prisma                # User and Product models
+scripts/
+└── sync-stripe-products.mjs     # one-time Stripe sync for existing products
 src/
 ├── app/
-│   ├── (logged-in-user-only)/   # pages for logged-in users (profile)
-│   ├── admin/                   # admin-only pages
-│   │   └── products/
-│   │       ├── [id]/edit/       # edit product
-│   │       ├── new/             # create product
-│   │       ├── actions.ts       # create / update / delete Server Actions
-│   │       └── page.tsx         # product list
-│   ├── cart/
+│   ├── (logged-in-user-only)/   # profile
+│   ├── admin/products/          # admin product list, new, [id]/edit, actions.ts
+│   ├── api/
+│   │   ├── products/            # GET: fresh product info for the cart
+│   │   └── stripe/checkout/     # POST: create a Stripe Checkout Session
+│   ├── cart/                    # cart page
+│   ├── checkout/success/        # payment confirmation
+│   ├── products/[id]/           # product detail
 │   ├── unauthorized/
 │   ├── layout.tsx
-│   └── page.tsx
+│   └── page.tsx                 # storefront
 ├── components/
 │   ├── admin/                   # product form, delete button
+│   ├── cart/                    # add to cart, cart view, checkout button
 │   └── ui/                      # shadcn/ui
-├── lib/                         # auth0, prisma, blob, images, products, roles, validations
-├── types/                       # shared TypeScript types
-└── proxy.ts                     # Auth0 + route protection
+├── hooks/use-cart.ts            # localStorage cart (useSyncExternalStore)
+├── lib/                         # auth0, prisma, blob, stripe, stripe-products, with-auth, ...
+├── types/
+└── proxy.ts                     # Auth0 + page protection
 ```

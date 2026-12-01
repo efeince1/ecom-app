@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/mode-toggle";
+import { useCart } from "@/hooks/use-cart";
 import { cn } from "@/lib/utils";
 
 type NavUser = { name?: string; email?: string };
@@ -36,7 +37,7 @@ const links = [
 
 export function Navbar({ user, isAdmin }: NavbarProps) {
   const pathname = usePathname();
-  const cartCount = 0; // TODO: will come from the cart later
+  const { totalQuantity: cartCount } = useCart();
   const displayName = user?.name ?? user?.email ?? "Account";
   const visibleLinks = links.filter((link) => !link.adminOnly || isAdmin);
 
@@ -69,9 +70,11 @@ export function Navbar({ user, isAdmin }: NavbarProps) {
           <Button asChild variant="ghost" size="icon" className="relative">
             <Link href="/cart" aria-label={`Cart, ${cartCount} items`}>
               <ShoppingCart className="size-5" />
-              <Badge className="absolute -top-1 -right-1 h-5 min-w-5 rounded-full px-1 text-xs">
-                {cartCount}
-              </Badge>
+              {cartCount > 0 && (
+                <Badge className="absolute -top-1 -right-1 h-5 min-w-5 rounded-full px-1 text-xs">
+                  {cartCount}
+                </Badge>
+              )}
             </Link>
           </Button>
 

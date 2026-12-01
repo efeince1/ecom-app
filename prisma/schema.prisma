@@ -40,6 +40,8 @@ model Product {
   isActive    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  stripeProductId String // Stripe Product id (prod_...)
+  stripePriceId   String // current Stripe Price id (price_...)
 
   @@map("products")
 }
