@@ -29,7 +29,8 @@ export default async function AdminPage() {
           </p>
         </Link>
 
-        <div className="rounded-lg border p-6 opacity-60">
+        {/* Not a link yet. No opacity here: it makes the gray text too light to read (WCAG contrast) */}
+        <div className="rounded-lg border border-dashed p-6 text-muted-foreground">
           <ShoppingBag className="mb-3 size-6" aria-hidden="true" />
           <h2 className="font-semibold">Orders</h2>
           <p className="text-sm text-muted-foreground">View customer orders.</p>
