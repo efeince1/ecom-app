@@ -1,6 +1,7 @@
 import path from 'node:path'
 import dotenv from 'dotenv'
 import { defineConfig, devices } from '@playwright/test'
+import { ADMIN_STATE, CUSTOMER_STATE } from './e2e/helpers/paths'
 
 // Playwright is not Next.js: it does not read .env files by itself.
 // .env.local holds the E2E_* test users (see .env.example).
@@ -40,11 +41,30 @@ export default defineConfig({
   },
 
   projects: [
+    // Logs in once per run and saves the sessions (see e2e/setup)
+    {
+      name: 'setup',
+      testDir: './e2e/setup',
+      testMatch: /.*\.setup\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+      timeout: 60_000,
+    },
     {
       name: 'logged-out',
       testDir: './e2e/logged-out',
       use: { ...devices['Desktop Chrome'] },
     },
-    // Step 3: setup, admin and customer projects
+    {
+      name: 'admin',
+      testDir: './e2e/admin',
+      use: { ...devices['Desktop Chrome'], storageState: ADMIN_STATE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'customer',
+      testDir: './e2e/customer',
+      use: { ...devices['Desktop Chrome'], storageState: CUSTOMER_STATE },
+      dependencies: ['setup'],
+    },
   ],
 })
