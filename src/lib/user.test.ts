@@ -25,7 +25,7 @@ describe('getCurrentUser', () => {
     expect(upsertUser).not.toHaveBeenCalled()
   })
 
-  it('saves an admin with role "admin"', async () => {
+  it('saves an admin with role "admin"; later visits only update the role', async () => {
     getSession.mockResolvedValue(fakeSession(['admin']))
 
     await getCurrentUser()
@@ -33,7 +33,8 @@ describe('getCurrentUser', () => {
     expect(upsertUser).toHaveBeenCalledWith({
       where: { auth0Id: 'auth0|123' },
       create: { auth0Id: 'auth0|123', email: 'user@example.com', name: 'Test User', role: 'admin' },
-      update: { email: 'user@example.com', name: 'Test User', role: 'admin' },
+      // The profile form owns name and email: Auth0 must not overwrite them
+      update: { role: 'admin' },
     })
   })
 
