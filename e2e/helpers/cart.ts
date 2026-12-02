@@ -27,6 +27,15 @@ export const LAMP: FakeCartProduct = {
   imageUrl: null, // no image: nothing to load from Vercel Blob
 }
 
+export const MUG: FakeCartProduct = {
+  id: '507f1f77bcf86cd799439012',
+  name: 'E2E Coffee Mug',
+  priceCents: 1250,
+  currency: 'EUR',
+  stock: 10,
+  imageUrl: null,
+}
+
 /** Puts items in the cart before the app's own scripts run */
 export async function seedCart(page: Page, items: CartLine[]) {
   await page.addInitScript(
