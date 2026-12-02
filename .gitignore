@@ -43,5 +43,13 @@ next-env.d.ts
 .vercel
 .env*
 
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+# Saved login sessions (cookies): never commit
+/e2e/.auth/
+
 # ...but the example file (names only, no values) is committed
 !.env.example
