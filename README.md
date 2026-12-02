@@ -160,3 +160,54 @@ Critical, error-prone code first:
 - Snapshots: read the diff before running `npx jest -u`; commit `.snap` files.
 
 CI (GitHub Actions) runs lint and tests on every pull request; the Vercel preview build type-checks the test files.
+
+## E2E tests (Playwright)
+
+End-to-end tests drive a real browser against the running app (`npm run dev`).
+They live in `e2e/` and are named `*.spec.ts` (Jest ignores this folder).
+
+### Setup
+
+1. Two **dedicated Auth0 test users** (Username-Password, no MFA):
+   - an admin with the `admin` role
+   - a standard user without it
+2. Add them to `.env.local` (see `.env.example`):
+   `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`
+3. Stripe must be in **test mode** (`sk_test_...`); the admin test creates real Stripe products.
+4. Install the browser once: `npx playwright install chromium`
+
+### Commands
+
+```bash
+npm run test:e2e          # all e2e tests (starts the dev server if needed)
+npm run test:e2e:ui       # UI mode: pick a test, watch every step
+npm run test:e2e:report   # HTML report of the last run (screenshots + traces of failures)
+npx playwright test --project=admin   # one project only
+```
+
+### Projects
+
+| Project | Session | Covers |
+|---|---|---|
+| `setup` | – | Logs in once per run as admin and as customer through Auth0 (incl. the consent screen), checks the role, saves the session to `e2e/.auth/` (gitignored, never commit) |
+| `logged-out` | none | Protected pages redirect to Auth0 with `returnTo`; checkout API 401; checkout from the cart goes to login |
+| `admin` | admin | Product lifecycle: create with an image → admin table → shop → update → draft (hidden from the shop) → delete; form validation |
+| `customer` | standard user | Profile (view, save, errors), no access to `/admin`, cart and checkout |
+
+`logged-out`, `admin` and `customer` also run **axe** accessibility scans (WCAG 2.1 A/AA) in light mode;
+the home page is scanned in dark mode too.
+
+### What is real and what is mocked
+
+- **Real:** the browser, the app, Auth0 login (once per run), MongoDB, Stripe test mode and Vercel Blob
+  in the admin flow. Server Actions call these from the server, so the browser cannot intercept them.
+- **Mocked with `page.route`:** the cart's `/api/products` request and the redirect to Stripe Checkout,
+  so cart tests do not depend on database content and never open a real payment page.
+- The admin test creates a product named `E2E Test Lamp <timestamp>` and deletes it at the end
+  (also when a step fails). Stripe keeps archived copies in test mode.
+
+### Not in CI (yet)
+
+GitHub Actions runs lint and unit tests only. Running e2e tests in CI needs the Auth0, MongoDB,
+Stripe and Blob secrets plus the test users as GitHub secrets; until then they run locally before
+each pull request.
