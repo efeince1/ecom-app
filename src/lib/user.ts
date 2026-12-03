@@ -15,7 +15,10 @@ export async function getCurrentUser() {
 
   return prisma.user.upsert({
     where: { auth0Id: sub },
+    // First login: start the profile with what Auth0 knows
     create: { auth0Id: sub, email: email ?? "", name, role },
-    update: { email: email ?? "", name, role },
+    // Later visits: only the role follows Auth0.
+    // Name and contact email belong to the profile form (updateProfile).
+    update: { role },
   });
 }

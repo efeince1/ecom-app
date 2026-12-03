@@ -12,6 +12,9 @@ const config: Config = {
   // Adds jest-dom matchers (toBeInTheDocument, toBeDisabled, ...) to every test file
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
 
+  // Playwright's e2e tests are not Jest tests (run them with `npm run test:e2e`)
+  testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
+
   moduleNameMapper: {
     // Must match "paths" in tsconfig.json: "@/*" → "./src/*"
     '^@/(.*)$': '<rootDir>/src/$1',
