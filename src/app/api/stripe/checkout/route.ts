@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isValidObjectId } from "@/lib/products";
+import { SHIPPING_COUNTRIES } from "@/lib/shipping";
 import { getStripe } from "@/lib/stripe";
 import { withAuth } from "@/lib/with-auth";
 
@@ -76,6 +77,7 @@ export const POST = withAuth(async (request, session) => {
         price: product.stripePriceId, // Stripe charges the amount stored on this Price
         quantity: quantities.get(product.id) ?? 1,
       })),
+      shipping_address_collection: { allowed_countries: [...SHIPPING_COUNTRIES] },
       customer_email: session.user.email,
       metadata: { auth0UserId: session.user.sub }, // who paid (used on the success page)
       success_url: `${baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,

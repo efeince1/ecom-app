@@ -6,6 +6,7 @@ import { POST } from './route'
 import { auth0 } from '@/lib/auth0'
 import { prisma } from '@/lib/prisma'
 import { getStripe } from '@/lib/stripe'
+import { SHIPPING_COUNTRIES } from '@/lib/shipping'
 import { fakeSession } from '../../../../../test/fake-session'
 
 // The three boundaries of this route: Auth0, the database and Stripe
@@ -204,12 +205,27 @@ describe('POST /api/stripe/checkout: Stripe Checkout Session', () => {
         { price: 'price_lamp', quantity: 2 },
         { price: 'price_chair', quantity: 1 },
       ],
+      shipping_address_collection: { allowed_countries: [...SHIPPING_COUNTRIES] },
       customer_email: 'buyer@example.com',
       // Contract with ecom-backend: the webhook reads the buyer from this key
       metadata: { auth0UserId: 'auth0|buyer' },
       success_url: 'http://localhost:3000/checkout/success?session_id={CHECKOUT_SESSION_ID}',
       cancel_url: 'http://localhost:3000/cart?checkout=canceled',
     })
+  })
+
+  it('asks Stripe to collect a shipping address for the countries we ship to', async () => {
+    productsInDatabase(lamp)
+
+    await POST(checkoutRequest({ items: [{ productId: LAMP_ID, quantity: 1 }] }))
+
+    expect(createCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        shipping_address_collection: {
+          allowed_countries: expect.arrayContaining(['TR', 'GB']),
+        },
+      }),
+    )
   })
 
   it('ignores prices sent by the browser', async () => {
