@@ -1,23 +1,24 @@
 import { test, expect, type Page } from '@playwright/test'
 import { expectNoA11yViolations } from '../helpers/a11y'
-import { cleanupE2eOrders, getUserSub, seedOrders } from '../helpers/orders'
+import { cleanupE2eOrders, createOrder, CUSTOMER_ORDERS, getUserSub, readOrder, seedCustomerOrders } from '../helpers/orders'
+import { ADMIN_STATE } from '../helpers/paths'
 
 // One worker for the whole file: the tests share the seeded orders, and the cleanup of a second
 // worker would delete them. Keep every test that needs seeded orders in this file.
 test.describe.configure({ mode: 'default' })
 
-let orders: Awaited<ReturnType<typeof seedOrders>>
+let orders: Awaited<ReturnType<typeof seedCustomerOrders>>
 
 test.beforeAll(async ({ browser }) => {
-  await cleanupE2eOrders() // leftovers of a crashed run
+  await cleanupE2eOrders(CUSTOMER_ORDERS) // leftovers of a crashed run
 
   const page = await browser.newPage() // logged in: uses the storageState of this project
-  orders = await seedOrders(await getUserSub(page))
+  orders = await seedCustomerOrders(await getUserSub(page))
   await page.close()
 })
 
 test.afterAll(async () => {
-  await cleanupE2eOrders()
+  await cleanupE2eOrders(CUSTOMER_ORDERS)
 })
 
 /** The card of one order in the list. By href: the customer may have other orders too. */
@@ -108,6 +109,57 @@ test.describe('order detail', () => {
     await page.goto('/orders/abc')
 
     await expect(page.getByText(/could not be found|not found/i)).toBeVisible()
+  })
+})
+
+test.describe('admin access to orders', () => {
+  test('the customer is sent from the admin page of an order to /unauthorized', async ({ page }) => {
+    await page.goto(`/admin/orders/${orders.shipped.id}`) // even for their own order
+
+    await expect(page).toHaveURL('/unauthorized')
+    await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible()
+  })
+
+  // A Server Action is a public endpoint: hiding the button is not enough.
+  // We record the request of the real admin form, stop it, and send it again as the customer.
+  test('the customer cannot change a status by sending the request of the admin form', async ({ page, browser }) => {
+    const { id } = await createOrder(CUSTOMER_ORDERS, { auth0UserId: 'auth0|e2e-someone-else' })
+    const adminContext = await browser.newContext({ storageState: ADMIN_STATE })
+    const adminPage = await adminContext.newPage()
+    const orderUrl = `/admin/orders/${id}`
+
+    await adminPage.goto(orderUrl)
+    await adminPage.getByRole('button', { name: 'Mark as shipped' }).click()
+    await adminPage.route(`**${orderUrl}`, (route) =>
+      route.request().method() === 'POST' ? route.abort() : route.continue(),
+    )
+    // By header: the page also sends other POST requests (e.g. the Next.js dev tools)
+    const recordedRequest = adminPage.waitForRequest((request) => 'next-action' in request.headers())
+    await adminPage.getByRole('alertdialog').getByRole('button', { name: 'Mark as shipped' }).click()
+    const recorded = await recordedRequest
+
+    const { 'next-action': actionId, 'content-type': contentType, origin, accept } = recorded.headers()
+    const body = recorded.postDataBuffer()
+    if (!actionId || !body) throw new Error('The admin form sent no Server Action request')
+
+    const replay = (sender: Page, url: string) =>
+      sender.request.post(url, {
+        headers: { 'next-action': actionId, 'content-type': contentType, origin, accept },
+        data: body,
+        maxRedirects: 0,
+      })
+
+    // The admin page itself, and a page the customer may open (Next.js forwards the action)
+    for (const url of [orderUrl, '/']) {
+      await replay(page, url)
+      expect((await readOrder(id)).status, `after the customer's POST to ${url}`).toBe('PAID')
+    }
+
+    // The same request works for an admin, so it was the customer who was refused, not a broken request
+    expect(await (await replay(adminPage, '/')).text()).toContain('Order marked as shipped.')
+    expect((await readOrder(id)).status).toBe('SHIPPED')
+
+    await adminContext.close()
   })
 })
 

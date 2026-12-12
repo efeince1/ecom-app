@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth0 } from "@/lib/auth0";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { isAdmin } from "@/lib/roles";
 
 async function RequireAdmin({ children }: { children: React.ReactNode }) {
@@ -14,7 +15,12 @@ async function RequireAdmin({ children }: { children: React.ReactNode }) {
     redirect("/unauthorized");
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <AdminNav />
+      {children}
+    </>
+  );
 }
 
 export default function AdminLayout({
