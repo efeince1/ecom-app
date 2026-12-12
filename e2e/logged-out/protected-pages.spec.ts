@@ -4,6 +4,9 @@ const PROTECTED_PAGES = [
   '/profile',
   '/admin',
   '/admin/products/new',
+  '/admin/orders',
+  '/admin/orders/507f1f77bcf86cd799439011',
+  '/admin/users',
   '/orders',
   '/orders/507f1f77bcf86cd799439011', // the proxy never looks the order up
 ]

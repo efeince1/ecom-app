@@ -7,7 +7,7 @@ test('the customer starts logged in and can open the profile page', async ({ pag
   await expect(page.getByRole('heading', { name: 'My Profile' })).toBeVisible()
 })
 
-for (const path of ['/admin', '/admin/products/new']) {
+for (const path of ['/admin', '/admin/products/new', '/admin/orders', '/admin/users']) {
   test(`the customer is sent from ${path} to /unauthorized`, async ({ page }) => {
     await page.goto(path)
 

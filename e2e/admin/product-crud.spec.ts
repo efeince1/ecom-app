@@ -66,7 +66,8 @@ test.describe('admin: product lifecycle', () => {
     await test.step('update the price and the stock', async () => {
       await page.goto('/admin/products')
       await productRow(page, name).getByRole('link', { name: 'Edit' }).click()
-      await expect(page.getByRole('heading', { name: 'Edit product' })).toBeVisible()
+      // First visit of this page: the dev server compiles it while other tests run
+      await expect(page.getByRole('heading', { name: 'Edit product' })).toBeVisible({ timeout: 30_000 })
 
       // The form shows the saved values (cents → "19.90")
       await expect(page.getByLabel('Price', { exact: true })).toHaveValue('19.90')
