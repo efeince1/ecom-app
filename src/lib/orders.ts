@@ -71,3 +71,14 @@ export function isOrderStatus(value: string): value is OrderStatus {
 export function countItems(items: Pick<OrderItem, "quantity">[]): number {
   return items.reduce((sum, item) => sum + item.quantity, 0);
 }
+
+const orderDateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** "5 December 2026" */
+export function formatOrderDate(date: Date): string {
+  return orderDateFormat.format(date);
+}

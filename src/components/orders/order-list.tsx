@@ -2,14 +2,13 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { shortOrderId, type CustomerOrder } from "@/lib/order-queries";
-import { countItems, ORDER_STATUS_BADGE_VARIANTS, ORDER_STATUS_LABELS } from "@/lib/orders";
+import {
+  countItems,
+  formatOrderDate,
+  ORDER_STATUS_BADGE_VARIANTS,
+  ORDER_STATUS_LABELS,
+} from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 export function OrderList({ orders }: { orders: CustomerOrder[] }) {
   if (orders.length === 0) {
@@ -37,7 +36,7 @@ export function OrderList({ orders }: { orders: CustomerOrder[] }) {
             >
               <p className="font-medium tabular-nums">{shortOrderId(order.id)}</p>
               <p className="text-right text-sm text-muted-foreground md:text-left">
-                <time dateTime={order.createdAt.toISOString()}>{dateFormat.format(order.createdAt)}</time>
+                <time dateTime={order.createdAt.toISOString()}>{formatOrderDate(order.createdAt)}</time>
               </p>
               <div>
                 <Badge variant={ORDER_STATUS_BADGE_VARIANTS[order.status]}>

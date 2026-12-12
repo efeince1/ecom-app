@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { isValidObjectId } from "@/lib/products";
 
 /**
  * The newest orders of one customer.
@@ -29,3 +30,30 @@ export type CustomerOrder = Awaited<ReturnType<typeof getCustomerOrders>>[number
 export function shortOrderId(id: string) {
   return `#${id.slice(-8).toUpperCase()}`;
 }
+
+/**
+ * One order of one customer, or null. The owner is part of the query, so "does not exist",
+ * "belongs to someone else" and "malformed id" all look the same to the caller.
+ * `auth0UserId` must come from the session (session.user.sub).
+ */
+export async function getCustomerOrder(auth0UserId: string, orderId: string) {
+  if (!isValidObjectId(orderId)) return null;
+
+  return prisma.order.findFirst({
+    where: { id: orderId, auth0UserId },
+    select: {
+      id: true,
+      createdAt: true,
+      status: true,
+      amountTotal: true,
+      currency: true,
+      shippingName: true,
+      shippingAddress: true,
+      items: {
+        select: { productId: true, name: true, imageUrl: true, priceCents: true, quantity: true },
+      },
+    },
+  });
+}
+
+export type CustomerOrderDetail = NonNullable<Awaited<ReturnType<typeof getCustomerOrder>>>;
