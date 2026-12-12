@@ -1,0 +1,76 @@
+import "server-only";
+import type { OrderStatus, Prisma } from "@prisma/client";
+import { isOrderStatus } from "@/lib/orders";
+import { prisma } from "@/lib/prisma";
+
+export const PAGE_SIZE = 20;
+
+export type AdminOrderFilters = {
+  status: OrderStatus | null;
+  needsReview: boolean;
+  page: number;
+};
+
+/** The resolved `searchParams` of a page */
+type SearchParams = Record<string, string | string[] | undefined>;
+
+/**
+ * Reads the filters from the URL. Anyone can type anything there, so unknown values fall back
+ * to "all orders, page 1": Prisma throws on an unknown status or a negative skip.
+ */
+export function parseAdminOrderFilters(searchParams: SearchParams): AdminOrderFilters {
+  const { status, review, page } = searchParams;
+
+  return {
+    status: typeof status === "string" && isOrderStatus(status) ? status : null,
+    needsReview: review === "1",
+    // At most 6 digits: a huge number would overflow Prisma's skip
+    page: typeof page === "string" && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
+  };
+}
+
+/** The URL of the order list with these filters (the opposite of parseAdminOrderFilters) */
+export function adminOrdersHref({ status, needsReview, page }: AdminOrderFilters) {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (needsReview) params.set("review", "1");
+  if (page > 1) params.set("page", String(page));
+
+  const query = params.toString();
+  return query ? `/admin/orders?${query}` : "/admin/orders";
+}
+
+/**
+ * One page of the orders of ALL customers, newest first, with their email addresses.
+ * Only for pages inside /admin (protected by proxy.ts and the admin layout).
+ */
+export async function getAdminOrders({ status, needsReview, page }: AdminOrderFilters) {
+  const where: Prisma.OrderWhereInput = {
+    ...(status && { status }),
+    ...(needsReview && { needsReview: true }),
+  };
+
+  const [orders, total] = await prisma.$transaction([
+    prisma.order.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        createdAt: true,
+        status: true,
+        amountTotal: true,
+        currency: true,
+        customerEmail: true,
+        needsReview: true,
+        items: { select: { quantity: true } },
+      },
+    }),
+    prisma.order.count({ where }),
+  ]);
+
+  return { orders, total, page, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+export type AdminOrder = Awaited<ReturnType<typeof getAdminOrders>>["orders"][number];
