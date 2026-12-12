@@ -3,12 +3,13 @@ import Link from "next/link";
 import { ArrowLeft, ImageOff } from "lucide-react";
 import type { OrderStatus } from "@prisma/client";
 import { Badge } from "@/components/ui/badge";
-import { shortOrderId, type CustomerOrderDetail } from "@/lib/order-queries";
+import type { CustomerOrderDetail } from "@/lib/order-queries";
 import {
   formatOrderDate,
   ORDER_STATUS_BADGE_VARIANTS,
   ORDER_STATUS_DESCRIPTIONS,
   ORDER_STATUS_LABELS,
+  shortOrderId,
 } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 import { cn } from "@/lib/utils";

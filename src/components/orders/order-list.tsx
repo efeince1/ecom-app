@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { shortOrderId, type CustomerOrder } from "@/lib/order-queries";
+import type { CustomerOrder } from "@/lib/order-queries";
 import {
   countItems,
   formatOrderDate,
   ORDER_STATUS_BADGE_VARIANTS,
   ORDER_STATUS_LABELS,
+  shortOrderId,
 } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 

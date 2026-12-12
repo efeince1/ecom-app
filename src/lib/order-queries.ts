@@ -26,11 +26,6 @@ export async function getCustomerOrders(auth0UserId: string) {
 
 export type CustomerOrder = Awaited<ReturnType<typeof getCustomerOrders>>[number];
 
-/** "507f1f77bcf86cd73f9a12c0" → "#3F9A12C0" */
-export function shortOrderId(id: string) {
-  return `#${id.slice(-8).toUpperCase()}`;
-}
-
 /**
  * One order of one customer, or null. The owner is part of the query, so "does not exist",
  * "belongs to someone else" and "malformed id" all look the same to the caller.
@@ -57,3 +52,18 @@ export async function getCustomerOrder(auth0UserId: string, orderId: string) {
 }
 
 export type CustomerOrderDetail = NonNullable<Awaited<ReturnType<typeof getCustomerOrder>>>;
+
+/**
+ * The order the webhook made from a Checkout Session, or null while it is not saved yet.
+ * The session id is in the URL (and browser history), so the owner is part of the query here too.
+ */
+export async function getCustomerOrderBySession(auth0UserId: string, stripeSessionId: string) {
+  if (!stripeSessionId.startsWith("cs_")) return null;
+
+  return prisma.order.findFirst({
+    where: { stripeSessionId, auth0UserId },
+    select: { id: true, status: true },
+  });
+}
+
+export type OrderForSession = NonNullable<Awaited<ReturnType<typeof getCustomerOrderBySession>>>;

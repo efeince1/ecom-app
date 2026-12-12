@@ -2,8 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import { OrderDetail } from '@/components/orders/order-detail'
 import type { CustomerOrderDetail } from '@/lib/order-queries'
 
-// order-queries imports the Prisma client, which this component never calls
-jest.mock('@/lib/prisma', () => ({ prisma: {} }))
 // A plain <img> instead of next/image (see product-card.test.tsx)
 jest.mock('next/image', () => ({
   __esModule: true,

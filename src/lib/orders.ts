@@ -82,3 +82,8 @@ const orderDateFormat = new Intl.DateTimeFormat("en-GB", {
 export function formatOrderDate(date: Date): string {
   return orderDateFormat.format(date);
 }
+
+/** "507f1f77bcf86cd73f9a12c0" → "#3F9A12C0" */
+export function shortOrderId(id: string) {
+  return `#${id.slice(-8).toUpperCase()}`;
+}

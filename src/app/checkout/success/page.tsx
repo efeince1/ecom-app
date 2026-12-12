@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import type Stripe from "stripe";
 import type { Currency } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { ClearCart } from "@/components/cart/clear-cart";
+import { OrderConfirmation } from "@/components/orders/order-confirmation";
 import { auth0 } from "@/lib/auth0";
+import { getCustomerOrderBySession } from "@/lib/order-queries";
 import { formatPrice } from "@/lib/products";
 import { getStripe } from "@/lib/stripe";
 
@@ -36,7 +38,7 @@ export default async function CheckoutSuccessPage({ searchParams }: SuccessPageP
   }
 
   if (!sessionId?.startsWith("cs_")) {
-    return <InfoMessage title="Order not found" text="We couldn't find this order." />;
+    notFound();
   }
 
   // Never trust the URL alone: ask Stripe what really happened
@@ -44,12 +46,12 @@ export default async function CheckoutSuccessPage({ searchParams }: SuccessPageP
   try {
     checkout = await getStripe().checkout.sessions.retrieve(sessionId, { expand: ["line_items"] });
   } catch {
-    return <InfoMessage title="Order not found" text="We couldn't find this order." />;
+    notFound();
   }
 
-  // Only the person who paid may see this order
+  // Only the person who paid may see this order. Same answer as for an unknown session id above.
   if (checkout.metadata?.auth0UserId !== session.user.sub) {
-    return <InfoMessage title="Order not found" text="We couldn't find this order." />;
+    notFound();
   }
 
   if (checkout.status === "open") {
@@ -65,6 +67,9 @@ export default async function CheckoutSuccessPage({ searchParams }: SuccessPageP
     );
   }
 
+  // null when the browser was faster than the webhook: OrderConfirmation keeps asking
+  const order = await getCustomerOrderBySession(session.user.sub, sessionId);
+
   const currency = (checkout.currency ?? "eur").toUpperCase() as Currency;
   const lineItems = checkout.line_items?.data ?? [];
   const email = checkout.customer_details?.email ?? session.user.email;
@@ -78,6 +83,8 @@ export default async function CheckoutSuccessPage({ searchParams }: SuccessPageP
         <h1 className="text-3xl font-bold tracking-tight">Thank you for your order!</h1>
         {email && <p className="text-muted-foreground">A receipt will be sent to {email}.</p>}
       </div>
+
+      <OrderConfirmation stripeSessionId={sessionId} initialOrder={order} />
 
       <div className="rounded-lg border">
         <h2 className="border-b p-4 font-semibold">Order summary</h2>

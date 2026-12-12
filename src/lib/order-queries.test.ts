@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { getCustomerOrder, getCustomerOrders, shortOrderId } from '@/lib/order-queries'
+import { getCustomerOrder, getCustomerOrderBySession, getCustomerOrders } from '@/lib/order-queries'
 import { prisma } from '@/lib/prisma'
 
 // No database in unit tests: only the call to Prisma is checked
@@ -85,8 +85,22 @@ describe('getCustomerOrder', () => {
   })
 })
 
-describe('shortOrderId', () => {
-  it('shows the last 8 characters in upper case', () => {
-    expect(shortOrderId('507f1f77bcf86cd73f9a12c0')).toBe('#3F9A12C0')
+describe('getCustomerOrderBySession', () => {
+  it('looks for the Checkout Session and the owner in the same query', async () => {
+    await getCustomerOrderBySession('auth0|buyer', 'cs_test_123')
+
+    expect(findOrder).toHaveBeenCalledTimes(1)
+    expect(findOrder).toHaveBeenCalledWith({
+      where: { stripeSessionId: 'cs_test_123', auth0UserId: 'auth0|buyer' },
+      select: { id: true, status: true },
+    })
   })
+
+  it.each(['', 'pi_123', 'CS_test_123', ' cs_test_123'])(
+    'returns null for %j without asking the database',
+    async (sessionId) => {
+      await expect(getCustomerOrderBySession('auth0|buyer', sessionId)).resolves.toBeNull()
+      expect(findOrder).not.toHaveBeenCalled()
+    },
+  )
 })

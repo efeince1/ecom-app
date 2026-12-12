@@ -2,9 +2,6 @@ import { render, screen, within } from '@testing-library/react'
 import { OrderList } from '@/components/orders/order-list'
 import type { CustomerOrder } from '@/lib/order-queries'
 
-// order-queries imports the Prisma client, which this component never calls
-jest.mock('@/lib/prisma', () => ({ prisma: {} }))
-
 const paidOrder: CustomerOrder = {
   id: '507f1f77bcf86cd73f9a12c0',
   createdAt: new Date('2026-12-05T12:00:00Z'),

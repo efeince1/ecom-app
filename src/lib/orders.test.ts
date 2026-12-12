@@ -11,6 +11,7 @@ import {
   countItems,
   isOrderStatus,
   nextAdminStatus,
+  shortOrderId,
 } from '@/lib/orders'
 
 describe('ORDER_STATUSES', () => {
@@ -80,5 +81,11 @@ describe('countItems', () => {
 
   it('adds up the quantities', () => {
     expect(countItems([{ quantity: 2 }, { quantity: 1 }])).toBe(3)
+  })
+})
+
+describe('shortOrderId', () => {
+  it('shows the last 8 characters in upper case', () => {
+    expect(shortOrderId('507f1f77bcf86cd73f9a12c0')).toBe('#3F9A12C0')
   })
 })
