@@ -1,18 +1,19 @@
 /**
  * @jest-environment node
  */
-import { adminOrdersHref, getAdminOrders, parseAdminOrderFilters } from '@/lib/admin-order-queries'
+import { adminOrdersHref, getAdminOrder, getAdminOrders, parseAdminOrderFilters } from '@/lib/admin-order-queries'
 import { prisma } from '@/lib/prisma'
 
 // No database in unit tests: only the calls to Prisma are checked
 jest.mock('@/lib/prisma', () => ({
   prisma: {
-    order: { findMany: jest.fn(), count: jest.fn() },
+    order: { findMany: jest.fn(), findUnique: jest.fn(), count: jest.fn() },
     $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
   },
 }))
 
 const findOrders = jest.mocked(prisma.order.findMany)
+const findOrder = jest.mocked(prisma.order.findUnique)
 const countOrders = jest.mocked(prisma.order.count)
 
 const ALL = { status: null, needsReview: false, page: 1 }
@@ -96,5 +97,23 @@ describe('getAdminOrders', () => {
     countOrders.mockResolvedValue(total)
 
     await expect(getAdminOrders(ALL)).resolves.toEqual({ orders: [], total, page: 1, pageCount })
+  })
+})
+
+describe('getAdminOrder', () => {
+  it.each(['abc', '', '507f1f77bcf86cd73f9a12c00'])(
+    'returns null for the malformed id "%s" without asking the database',
+    async (id) => {
+      await expect(getAdminOrder(id)).resolves.toBeNull()
+      expect(findOrder).not.toHaveBeenCalled()
+    },
+  )
+
+  it('loads the order by id', async () => {
+    const order = { id: '507f1f77bcf86cd73f9a12c0' }
+    findOrder.mockResolvedValue(order as never)
+
+    await expect(getAdminOrder(order.id)).resolves.toBe(order)
+    expect(findOrder).toHaveBeenCalledWith(expect.objectContaining({ where: { id: order.id } }))
   })
 })

@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ImageOff } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { OrderStatus } from "@prisma/client";
+import { OrderItems, OrderShipping } from "@/components/orders/order-sections";
 import { Badge } from "@/components/ui/badge";
 import type { CustomerOrderDetail } from "@/lib/order-queries";
 import {
@@ -11,7 +11,6 @@ import {
   ORDER_STATUS_LABELS,
   shortOrderId,
 } from "@/lib/orders";
-import { formatPrice } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
 const PROGRESS_STEPS: OrderStatus[] = ["PAID", "SHIPPED", "DELIVERED"];
@@ -41,8 +40,6 @@ function OrderProgress({ status }: { status: OrderStatus }) {
 }
 
 export function OrderDetail({ order }: { order: CustomerOrderDetail }) {
-  const { currency, shippingAddress: address } = order;
-
   return (
     <article className="mx-auto max-w-2xl space-y-8">
       <Link
@@ -67,56 +64,9 @@ export function OrderDetail({ order }: { order: CustomerOrderDetail }) {
 
       <OrderProgress status={order.status} />
 
-      <section aria-labelledby="order-items" className="rounded-lg border">
-        <h2 id="order-items" className="border-b p-4 font-semibold">
-          Items
-        </h2>
-        <ul className="divide-y">
-          {order.items.map((item) => (
-            // No link to the product: it may have been deleted since
-            <li key={item.productId} className="flex items-center gap-4 p-4">
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-md border bg-muted">
-                {item.imageUrl ? (
-                  <Image src={item.imageUrl} alt="" fill sizes="64px" className="object-cover" />
-                ) : (
-                  <div className="flex size-full items-center justify-center">
-                    <ImageOff className="size-6 text-muted-foreground" aria-hidden="true" />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium wrap-break-word">{item.name}</p>
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  {item.quantity} × {formatPrice(item.priceCents, currency)}
-                </p>
-              </div>
-              <p className="tabular-nums">{formatPrice(item.priceCents * item.quantity, currency)}</p>
-            </li>
-          ))}
-        </ul>
-        <div className="flex justify-between gap-4 border-t p-4 font-semibold">
-          <span>Total</span>
-          {/* What Stripe charged, not a sum of the items (discounts, shipping costs) */}
-          <span className="tabular-nums">{formatPrice(order.amountTotal, currency)}</span>
-        </div>
-      </section>
+      <OrderItems items={order.items} amountTotal={order.amountTotal} currency={order.currency} />
 
-      {address && (
-        <section aria-labelledby="order-shipping" className="rounded-lg border">
-          <h2 id="order-shipping" className="border-b p-4 font-semibold">
-            Shipping address
-          </h2>
-          <address className="p-4 not-italic wrap-break-word">
-            {order.shippingName && <p className="font-medium">{order.shippingName}</p>}
-            <p>{address.line1}</p>
-            {address.line2 && <p>{address.line2}</p>}
-            <p>
-              {address.postalCode} {address.city}
-            </p>
-            <p>{address.country}</p>
-          </address>
-        </section>
-      )}
+      <OrderShipping name={order.shippingName} address={order.shippingAddress} />
     </article>
   );
 }

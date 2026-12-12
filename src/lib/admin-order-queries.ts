@@ -2,6 +2,7 @@ import "server-only";
 import type { OrderStatus, Prisma } from "@prisma/client";
 import { isOrderStatus } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
+import { isValidObjectId } from "@/lib/products";
 
 export const PAGE_SIZE = 20;
 
@@ -74,3 +75,33 @@ export async function getAdminOrders({ status, needsReview, page }: AdminOrderFi
 }
 
 export type AdminOrder = Awaited<ReturnType<typeof getAdminOrders>>["orders"][number];
+
+/**
+ * One order of any customer, or null (also for a malformed id, where Prisma would throw).
+ * Only for pages inside /admin.
+ */
+export async function getAdminOrder(orderId: string) {
+  if (!isValidObjectId(orderId)) return null;
+
+  return prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      createdAt: true,
+      updatedAt: true,
+      status: true,
+      amountTotal: true,
+      currency: true,
+      customerEmail: true,
+      needsReview: true,
+      stripePaymentIntentId: true,
+      shippingName: true,
+      shippingAddress: true,
+      items: {
+        select: { productId: true, name: true, imageUrl: true, priceCents: true, quantity: true },
+      },
+    },
+  });
+}
+
+export type AdminOrderDetail = NonNullable<Awaited<ReturnType<typeof getAdminOrder>>>;
