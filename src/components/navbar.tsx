@@ -32,6 +32,7 @@ type NavbarProps = { user: NavUser | null; isAdmin: boolean };
 const links = [
   { href: "/", label: "Home" },
   { href: "/cart", label: "Cart" },
+  { href: "/orders", label: "My orders", userOnly: true },
   { href: "/admin", label: "Admin", adminOnly: true },
 ];
 
@@ -39,7 +40,9 @@ export function Navbar({ user, isAdmin }: NavbarProps) {
   const pathname = usePathname();
   const { totalQuantity: cartCount } = useCart();
   const displayName = user?.name ?? user?.email ?? "Account";
-  const visibleLinks = links.filter((link) => !link.adminOnly || isAdmin);
+  const visibleLinks = links.filter(
+    (link) => (!link.userOnly || user) && (!link.adminOnly || isAdmin)
+  );
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur">
