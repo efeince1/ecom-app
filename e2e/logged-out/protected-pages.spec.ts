@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test'
 
-const PROTECTED_PAGES = ['/profile', '/admin', '/admin/products/new', '/orders']
+const PROTECTED_PAGES = [
+  '/profile',
+  '/admin',
+  '/admin/products/new',
+  '/orders',
+  '/orders/507f1f77bcf86cd799439011', // the proxy never looks the order up
+]
 const PUBLIC_PAGES = ['/', '/cart', '/unauthorized']
 
 test.describe('protected pages, logged out', () => {
@@ -24,6 +30,12 @@ test.describe('protected pages, logged out', () => {
       await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible()
     })
   }
+})
+
+test('the order status API refuses visitors with 401', async ({ request }) => {
+  const response = await request.get('/api/orders/by-session?session_id=cs_test_123')
+
+  expect(response.status()).toBe(401)
 })
 
 test.describe('public pages, logged out', () => {
