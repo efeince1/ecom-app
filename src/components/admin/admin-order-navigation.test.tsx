@@ -5,7 +5,7 @@ import { AdminOrderPagination } from '@/components/admin/admin-order-pagination'
 // admin-order-queries imports the Prisma client, which these components never call
 jest.mock('@/lib/prisma', () => ({ prisma: {} }))
 
-const ALL = { status: null, needsReview: false, page: 1 }
+const ALL = { status: null, needsReview: false, customer: null, page: 1 }
 
 describe('AdminOrderFilters', () => {
   it('links every filter to its own URL, without the page', () => {
@@ -22,6 +22,16 @@ describe('AdminOrderFilters', () => {
       ['Refunded', '/admin/orders?status=REFUNDED'],
       ['Needs review', '/admin/orders?review=1'],
     ])
+  })
+
+  it('keeps the customer when the status changes', () => {
+    render(<AdminOrderFilters filters={{ ...ALL, customer: 'auth0|123' }} />)
+
+    expect(screen.getByRole('link', { name: 'All' })).toHaveAttribute('href', '/admin/orders?customer=auth0%7C123')
+    expect(screen.getByRole('link', { name: 'Paid' })).toHaveAttribute(
+      'href',
+      '/admin/orders?status=PAID&customer=auth0%7C123',
+    )
   })
 
   it.each([
@@ -49,6 +59,15 @@ describe('AdminOrderPagination', () => {
     expect(screen.getByText('Page 2 of 3')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/admin/orders?status=PAID')
     expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/admin/orders?status=PAID&page=3')
+  })
+
+  it('keeps the customer in Next', () => {
+    render(<AdminOrderPagination filters={{ ...ALL, customer: 'auth0|123' }} pageCount={2} />)
+
+    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute(
+      'href',
+      '/admin/orders?customer=auth0%7C123&page=2',
+    )
   })
 
   it('has no Previous on the first page and no Next on the last page', () => {

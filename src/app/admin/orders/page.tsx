@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdminOrderFilters } from "@/components/admin/admin-order-filters";
 import { AdminOrderPagination } from "@/components/admin/admin-order-pagination";
 import { AdminOrderTable } from "@/components/admin/admin-order-table";
 import { adminOrdersHref, getAdminOrders, parseAdminOrderFilters } from "@/lib/admin-order-queries";
+import { getCustomerEmail } from "@/lib/admin-user-queries";
 
 // Protected by proxy.ts and the admin layout, like every page in this folder
 export const metadata: Metadata = {
@@ -17,7 +19,10 @@ type AdminOrdersPageProps = {
 
 async function Orders({ searchParams }: AdminOrdersPageProps) {
   const filters = parseAdminOrderFilters(await searchParams);
-  const { orders, total, pageCount } = await getAdminOrders(filters);
+  const [{ orders, total, pageCount }, customerEmail] = await Promise.all([
+    getAdminOrders(filters),
+    filters.customer ? getCustomerEmail(filters.customer) : null,
+  ]);
 
   // e.g. an old link to page 3 when there are only 2 pages left
   if (filters.page > pageCount) {
@@ -26,6 +31,17 @@ async function Orders({ searchParams }: AdminOrdersPageProps) {
 
   return (
     <>
+      {filters.customer && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="break-all">Orders of {customerEmail || "an unknown customer"}</span>
+          <Link
+            href={adminOrdersHref({ ...filters, customer: null, page: 1 })}
+            className="rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            Clear<span className="sr-only"> customer filter</span>
+          </Link>
+        </p>
+      )}
       <AdminOrderFilters filters={filters} />
       <p className="text-sm text-muted-foreground">
         {total} {total === 1 ? "order" : "orders"}

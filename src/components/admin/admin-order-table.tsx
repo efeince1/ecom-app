@@ -68,7 +68,7 @@ export function AdminOrderTable({ orders }: { orders: AdminOrder[] }) {
 
       <div className="hidden overflow-x-auto rounded-lg border md:block">
         <table className="w-full text-sm">
-          <caption className="sr-only">Orders of all customers, newest first</caption>
+          <caption className="sr-only">Customer orders, newest first</caption>
           <thead className="border-b bg-muted/50 text-left">
             <tr>
               <th scope="col" className="p-3 font-medium">Order</th>

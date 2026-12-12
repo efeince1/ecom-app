@@ -10,6 +10,9 @@ export const ORDER_STATUSES = [
   "REFUNDED",
 ] as const satisfies readonly OrderStatus[];
 
+/** Orders whose money we have: only these count as spending (not pending, cancelled or refunded) */
+export const REVENUE_STATUSES = ["PAID", "SHIPPED", "DELIVERED"] as const satisfies readonly OrderStatus[];
+
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: "Payment pending",
   PAID: "Paid",

@@ -9,32 +9,44 @@ export const PAGE_SIZE = 20;
 export type AdminOrderFilters = {
   status: OrderStatus | null;
   needsReview: boolean;
+  /** Auth0 user id (sub): only the orders of this customer */
+  customer: string | null;
   page: number;
 };
 
 /** The resolved `searchParams` of a page */
-type SearchParams = Record<string, string | string[] | undefined>;
+export type SearchParams = Record<string, string | string[] | undefined>;
+
+const MAX_CUSTOMER_LENGTH = 128;
+
+/** ?page= as a positive number, 1 for anything else */
+export function parsePage(page: string | string[] | undefined): number {
+  // At most 6 digits: a huge number would overflow Prisma's skip
+  return typeof page === "string" && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1;
+}
 
 /**
  * Reads the filters from the URL. Anyone can type anything there, so unknown values fall back
  * to "all orders, page 1": Prisma throws on an unknown status or a negative skip.
  */
 export function parseAdminOrderFilters(searchParams: SearchParams): AdminOrderFilters {
-  const { status, review, page } = searchParams;
+  const { status, review, customer, page } = searchParams;
 
   return {
     status: typeof status === "string" && isOrderStatus(status) ? status : null,
     needsReview: review === "1",
-    // At most 6 digits: a huge number would overflow Prisma's skip
-    page: typeof page === "string" && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
+    customer:
+      typeof customer === "string" && customer !== "" && customer.length <= MAX_CUSTOMER_LENGTH ? customer : null,
+    page: parsePage(page),
   };
 }
 
 /** The URL of the order list with these filters (the opposite of parseAdminOrderFilters) */
-export function adminOrdersHref({ status, needsReview, page }: AdminOrderFilters) {
+export function adminOrdersHref({ status, needsReview, customer, page }: AdminOrderFilters) {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (needsReview) params.set("review", "1");
+  if (customer) params.set("customer", customer);
   if (page > 1) params.set("page", String(page));
 
   const query = params.toString();
@@ -45,10 +57,11 @@ export function adminOrdersHref({ status, needsReview, page }: AdminOrderFilters
  * One page of the orders of ALL customers, newest first, with their email addresses.
  * Only for pages inside /admin (protected by proxy.ts and the admin layout).
  */
-export async function getAdminOrders({ status, needsReview, page }: AdminOrderFilters) {
+export async function getAdminOrders({ status, needsReview, customer, page }: AdminOrderFilters) {
   const where: Prisma.OrderWhereInput = {
     ...(status && { status }),
     ...(needsReview && { needsReview: true }),
+    ...(customer && { auth0UserId: customer }),
   };
 
   const [orders, total] = await prisma.$transaction([

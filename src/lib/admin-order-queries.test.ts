@@ -16,7 +16,7 @@ const findOrders = jest.mocked(prisma.order.findMany)
 const findOrder = jest.mocked(prisma.order.findUnique)
 const countOrders = jest.mocked(prisma.order.count)
 
-const ALL = { status: null, needsReview: false, page: 1 }
+const ALL = { status: null, needsReview: false, customer: null, page: 1 }
 
 beforeEach(() => {
   findOrders.mockResolvedValue([])
@@ -45,6 +45,15 @@ describe('parseAdminOrderFilters', () => {
     expect(parseAdminOrderFilters({ review }).needsReview).toBe(expected)
   })
 
+  it('accepts a customer of at most 128 characters', () => {
+    expect(parseAdminOrderFilters({ customer: 'auth0|123' })).toEqual({ ...ALL, customer: 'auth0|123' })
+    expect(parseAdminOrderFilters({ customer: 'a'.repeat(128) }).customer).toBe('a'.repeat(128))
+  })
+
+  it.each(['', 'a'.repeat(129), ['auth0|123', 'auth0|456'], undefined])('ignores the customer %j', (customer) => {
+    expect(parseAdminOrderFilters({ customer }).customer).toBeNull()
+  })
+
   it('accepts a positive page', () => {
     expect(parseAdminOrderFilters({ page: '2' }).page).toBe(2)
   })
@@ -63,6 +72,7 @@ describe('adminOrdersHref', () => {
     [{ ...ALL, status: 'PAID' as const }, '/admin/orders?status=PAID'],
     [{ ...ALL, needsReview: true }, '/admin/orders?review=1'],
     [{ ...ALL, status: 'PAID' as const, page: 2 }, '/admin/orders?status=PAID&page=2'],
+    [{ ...ALL, customer: 'auth0|123', page: 2 }, '/admin/orders?customer=auth0%7C123&page=2'],
   ])('%j → %s', (filters, href) => {
     expect(adminOrdersHref(filters)).toBe(href)
   })
@@ -73,6 +83,12 @@ describe('getAdminOrders', () => {
     ['no filter', ALL, {}],
     ['a status', { ...ALL, status: 'PAID' as const }, { status: 'PAID' }],
     ['needsReview', { ...ALL, needsReview: true }, { needsReview: true }],
+    ['a customer', { ...ALL, customer: 'auth0|123' }, { auth0UserId: 'auth0|123' }],
+    [
+      'a customer and a status',
+      { ...ALL, status: 'PAID' as const, customer: 'auth0|123' },
+      { status: 'PAID', auth0UserId: 'auth0|123' },
+    ],
   ])('uses the same where for the list and the total: %s', async (_label, filters, where) => {
     await getAdminOrders(filters)
 

@@ -29,7 +29,7 @@ export function AdminOrderFilters({ filters }: { filters: Filters }) {
             <li key={label}>
               <Button asChild size="sm" variant={isActive ? "default" : "outline"}>
                 <Link
-                  href={adminOrdersHref({ status, needsReview, page: 1 })}
+                  href={adminOrdersHref({ ...filters, status, needsReview, page: 1 })}
                   aria-current={isActive ? "page" : undefined}
                 >
                   {label}
