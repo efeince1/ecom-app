@@ -97,6 +97,47 @@ npx vercel env pull .env.vercel   # copy BLOB_READ_WRITE_TOKEN, then delete this
 
 3. Test cards: `4242 4242 4242 4242` (success), `4000 0025 0000 3155` (3D Secure), `4000 0000 0000 9995` (declined). Any future date and any CVC.
 
+## Deployment
+
+Live: **https://ecom-app-sandy-one.vercel.app** (Vercel; every push to `main` deploys to production)
+
+### Environment variables
+
+Set in Vercel → Settings → Environment Variables → Production. A change only takes effect after a new deployment.
+
+| Variable | Where it comes from |
+|---|---|
+| `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` | Auth0 → Applications → Settings |
+| `AUTH0_SECRET` | A random 32-byte hex value, generated for production (not the local one) |
+| `APP_BASE_URL` | The production URL, without a trailing slash |
+| `STRIPE_SECRET_KEY` | Stripe → Developers → API keys (test mode) |
+| `DATABASE_URL` | MongoDB Atlas connection string |
+| `BLOB_READ_WRITE_TOKEN` | Added by Vercel when the Blob store is connected |
+
+The `E2E_*` variables are for local tests only: never add them to Vercel.
+
+### Auth0 application
+
+Add the production URLs and keep the `localhost` entries for development:
+
+- Allowed Callback URLs: `https://ecom-app-sandy-one.vercel.app/auth/callback`
+- Allowed Logout URLs and Allowed Web Origins: `https://ecom-app-sandy-one.vercel.app`
+
+### Orders
+
+Orders and stock are written by a separate Stripe webhook service,
+[ecom-backend](https://github.com/efeince1/ecom-backend), running at https://minicommerce-backend.onrender.com.
+After checkout, the success page polls until the order appears.
+
+### Try it
+
+- Pay with the test card `4242 4242 4242 4242`, any future date and any CVC. No real money is charged.
+- Test accounts are shared privately, never in this repository.
+
+### Preview deployments
+
+Pull requests get a preview build, but the app does not run there: the Auth0 and Stripe settings exist for production only.
+
 ## Project structure
 
 ```
