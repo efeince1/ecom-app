@@ -97,6 +97,17 @@ npx vercel env pull .env.vercel   # copy BLOB_READ_WRITE_TOKEN, then delete this
 
 3. Test cards: `4242 4242 4242 4242` (success), `4000 0025 0000 3155` (3D Secure), `4000 0000 0000 9995` (declined). Any future date and any CVC.
 
+### Seed catalog
+
+`scripts/seed-catalog.ts` fills the shop with the demo products in `scripts/catalog-data.ts`. It uses the same steps as the admin form (validation, image upload to Vercel Blob, Stripe product and price, MongoDB) and skips every product whose name already exists, so it can run again.
+
+```bash
+npm run seed:catalog              # dry run (default): checks data, images and the database, writes nothing
+npm run seed:catalog -- --apply   # creates the missing products
+```
+
+`--apply` writes to the **shared** database, Stripe account and Blob store from `.env` / `.env.local`: the products appear on the live site at once. Make sure `STRIPE_SECRET_KEY` belongs to the same Stripe test account as production. The script prints a new / skipped / failed table and exits with code 1 if a product failed.
+
 ## Deployment
 
 Live: **https://ecom-app-sandy-one.vercel.app** (Vercel; every push to `main` deploys to production)
@@ -144,6 +155,8 @@ Pull requests get a preview build, but the app does not run there: the Auth0 and
 prisma/
 └── schema.prisma                # User and Product models
 scripts/
+├── catalog-data.ts             # demo catalog (data + image credits)
+├── seed-catalog.ts             # npm run seed:catalog
 └── sync-stripe-products.mjs     # one-time Stripe sync for existing products
 src/
 ├── app/
@@ -252,3 +265,28 @@ the home page is scanned in dark mode too.
 GitHub Actions runs lint and unit tests only. Running e2e tests in CI needs the Auth0, MongoDB,
 Stripe and Blob secrets plus the test users as GitHub secrets; until then they run locally before
 each pull request.
+
+## Image credits
+
+The demo catalog uses photos from [Unsplash](https://unsplash.com), free to use under the [Unsplash License](https://unsplash.com/license).
+
+| Product | Photo |
+|---|---|
+| Fjord Wireless Headphones | [C D-X](https://unsplash.com/photos/flatlay-photography-of-wireless-headphones-PDX_a_82obo) |
+| Lumo Portable Speaker | [Nicolas J Leclercq](https://unsplash.com/photos/white-and-silver-portable-speaker-on-brown-wooden-table-gbG65gRAGx4) |
+| Blick Instant Camera | [Yucel M](https://unsplash.com/photos/white-and-black-point-and-shoot-camera-x4BnjRAHa0s) |
+| Tyst Wireless Keyboard | [Clay Banks](https://unsplash.com/photos/silver-and-white-computer-keyboard-PXaQXThG1FY) |
+| Fjäll Merino Sweater | [Ruta Gudeliene](https://unsplash.com/photos/a-pile-of-sweaters-sitting-next-to-each-other-NPPlYOnhBuQ) |
+| Vinter Wool Beanie | [la crafter](https://unsplash.com/photos/gray-knitted-beanie-hat-y7NBxZuL-_w) |
+| Regn Rain Jacket | [sayan Nath](https://unsplash.com/photos/person-in-raincoat-walks-through-misty-green-hills-go7CZKrjZ8I) |
+| Mönster Wool Socks | [Anna Evans](https://unsplash.com/photos/three-pairs-of-patterned-socks-laying-on-a-white-sheet-gDtnXXUrd9k) |
+| Lera Stoneware Mug | [Samantha Ram](https://unsplash.com/photos/white-ceramic-mug-Ha5_JcYArf0) |
+| Hygge Knit Throw | [Sohail Asim](https://unsplash.com/photos/a-cream-colored-textured-towel-draped-over-a-basket-ftj5cJbA2UY) |
+| Glöd Candle Set | [Sixteen Miles Out](https://unsplash.com/photos/white-pillar-candle-on-brown-wooden-table-7rGgIDEm6GM) |
+| Ljus Table Lamp | [Joel Henry](https://unsplash.com/photos/brown-and-white-table-lamp-with-light-pdIwPL3HU2s) |
+| Balans Yoga Set | [Samantha Sheppard](https://unsplash.com/photos/a-yoga-mat-with-two-blocks-on-top-of-it-b8Q5fHBsyik) |
+| Källa Steel Bottle | [Bluewater Sweden](https://unsplash.com/photos/person-in-blue-denim-jacket-holding-stainless-steel-bottle-4Kd3svPFuEI) |
+| Vandra Daypack 28 L | [Josiah Weiss](https://unsplash.com/photos/grey-and-black-hiking-backpack-and-cyan-tumbler-on-grey-rock-during-sunset-8sjBzL1IyMo) |
+| Fika Trail Flask | [Kamil Szumotalski](https://unsplash.com/photos/man-in-blue-jacket-pouring-coffee-in-cup-outdoors-2AgviBGD4eY) |
+| Anteckna Notebook | [Kelly Sikkema](https://unsplash.com/photos/a-blank-notebook-with-a-pen-on-striped-fabric-lbUGjGg0cvM) |
+| Rost Coffee Beans 250 g | [With Mahdy](https://unsplash.com/photos/a-brown-paper-bag-sitting-on-top-of-a-white-table-wizWrRZJXSg) |

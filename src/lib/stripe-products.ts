@@ -22,15 +22,27 @@ function productFields(input: StripeProductInput) {
   };
 }
 
+export type CreateStripeProductOptions = {
+  /**
+   * Sent as Stripe's Idempotency-Key (kept by Stripe for 24 hours): a repeated call with
+   * the same key and the same data returns the first product instead of creating another.
+   * The admin form does not use it; the catalog seed script does.
+   */
+  idempotencyKey?: string;
+};
+
 /** Creates a Stripe Product with a default Price. */
-export async function createStripeProduct(input: StripeProductInput) {
-  const product = await getStripe().products.create({
+export async function createStripeProduct(input: StripeProductInput, options: CreateStripeProductOptions = {}) {
+  const params = {
     ...productFields(input),
     default_price_data: {
       currency: input.currency.toLowerCase(), // "EUR" → "eur"
       unit_amount: input.priceCents, // Stripe uses the smallest unit too
     },
-  });
+  };
+  const product = options.idempotencyKey
+    ? await getStripe().products.create(params, { idempotencyKey: options.idempotencyKey })
+    : await getStripe().products.create(params);
 
   const stripePriceId =
     typeof product.default_price === "string" ? product.default_price : product.default_price?.id;
