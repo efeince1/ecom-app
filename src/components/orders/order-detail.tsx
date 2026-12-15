@@ -44,7 +44,7 @@ export function OrderDetail({ order }: { order: CustomerOrderDetail }) {
     <article className="mx-auto max-w-2xl space-y-8">
       <Link
         href="/orders"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:min-h-11"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Back to my orders
       </Link>

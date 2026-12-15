@@ -92,7 +92,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
             id="theme"
             name="theme"
             defaultValue={defaults.theme}
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:w-1/2"
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-base shadow-xs max-md:h-11 md:text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:w-1/2"
           >
             <option value="system">System</option>
             <option value="light">Light</option>

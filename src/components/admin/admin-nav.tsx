@@ -25,7 +25,7 @@ export function AdminNav() {
           const isActive = pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
           return (
             <li key={href}>
-              <Button asChild variant="ghost" size="sm" className={cn(isActive && "bg-accent")}>
+              <Button asChild variant="ghost" size="sm" className={cn("max-md:h-11", isActive && "bg-accent")}>
                 <Link href={href} aria-current={pathname === href ? "page" : isActive ? "true" : undefined}>
                   {label}
                 </Link>

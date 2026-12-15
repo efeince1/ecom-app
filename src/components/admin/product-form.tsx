@@ -21,7 +21,7 @@ type ProductFormProps = {
 const initialState: ProductFormState = { success: false, message: "" };
 
 const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
+  "h-9 w-full rounded-md border border-input bg-background px-3 text-base shadow-xs max-md:h-11 md:text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
 
 function FieldError({ id, errors }: { id: string; errors?: string[] }) {
   if (!errors?.length) return null;

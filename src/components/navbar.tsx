@@ -47,7 +47,7 @@ export function Navbar({ user, isAdmin }: NavbarProps) {
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 text-lg font-bold">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-lg font-bold">
           <Store className="size-6" aria-hidden="true" />
           MiniCommerce
         </Link>
@@ -138,7 +138,7 @@ export function Navbar({ user, isAdmin }: NavbarProps) {
                       <Link
                         href={link.href}
                         className={cn(
-                          "block rounded-md px-3 py-2 hover:bg-accent",
+                          "flex min-h-11 items-center rounded-md px-3 hover:bg-accent",
                           pathname === link.href && "bg-accent font-medium"
                         )}
                       >
@@ -152,7 +152,7 @@ export function Navbar({ user, isAdmin }: NavbarProps) {
                   <>
                     <li>
                       <SheetClose asChild>
-                        <Link href="/profile" className="block rounded-md px-3 py-2 hover:bg-accent">
+                        <Link href="/profile" className="flex min-h-11 items-center rounded-md px-3 hover:bg-accent">
                           Profile
                         </Link>
                       </SheetClose>

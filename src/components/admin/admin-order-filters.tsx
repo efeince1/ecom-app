@@ -27,7 +27,7 @@ export function AdminOrderFilters({ filters }: { filters: Filters }) {
           const isActive = status === filters.status && needsReview === filters.needsReview;
           return (
             <li key={label}>
-              <Button asChild size="sm" variant={isActive ? "default" : "outline"}>
+              <Button asChild size="sm" variant={isActive ? "default" : "outline"} className="max-md:h-11 max-md:min-w-11">
                 <Link
                   href={adminOrdersHref({ ...filters, status, needsReview, page: 1 })}
                   aria-current={isActive ? "page" : undefined}

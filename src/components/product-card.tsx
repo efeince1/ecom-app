@@ -49,7 +49,8 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="text-xs text-muted-foreground">{CATEGORY_LABELS[product.category]}</p>
-        <h2 className="line-clamp-2 font-medium">{product.name}</h2>
+        {/* Always two lines high, so prices line up across a row even when only some names wrap */}
+        <h2 className="line-clamp-2 min-h-12 leading-6 font-medium">{product.name}</h2>
         <p className="mt-auto pt-2 font-semibold">{formatPrice(product.priceCents, product.currency)}</p>
       </div>
     </Link>

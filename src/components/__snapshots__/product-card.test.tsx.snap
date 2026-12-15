@@ -22,7 +22,7 @@ exports[`ProductCard matches the saved snapshot 1`] = `
       Home
     </p>
     <h2
-      class="line-clamp-2 font-medium"
+      class="line-clamp-2 min-h-12 leading-6 font-medium"
     >
       Desk Lamp
     </h2>
