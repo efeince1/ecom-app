@@ -7,7 +7,6 @@ import {
   ORDER_STATUS_BADGE_VARIANTS,
   ORDER_STATUS_DESCRIPTIONS,
   ORDER_STATUS_LABELS,
-  canAdminChangeStatus,
   countItems,
   isOrderStatus,
   nextAdminStatus,
@@ -24,30 +23,6 @@ describe('ORDER_STATUSES', () => {
     expect(ORDER_STATUS_LABELS[status]).toEqual(expect.stringMatching(/\S/))
     expect(ORDER_STATUS_DESCRIPTIONS[status]).toEqual(expect.stringMatching(/\S/))
     expect(ORDER_STATUS_BADGE_VARIANTS[status]).toBeDefined()
-  })
-})
-
-describe('canAdminChangeStatus', () => {
-  it.each([
-    ['PAID', 'SHIPPED'],
-    ['SHIPPED', 'DELIVERED'],
-  ] as const)('allows %s → %s', (from, to) => {
-    expect(canAdminChangeStatus(from, to)).toBe(true)
-  })
-
-  it.each<[OrderStatus, OrderStatus, string]>([
-    ['PAID', 'DELIVERED', 'skips a step'],
-    ['SHIPPED', 'PAID', 'goes backwards'],
-    ['DELIVERED', 'SHIPPED', 'goes backwards'],
-    ['PENDING', 'PAID', 'payment comes from Stripe'],
-    ['PENDING', 'SHIPPED', 'not paid'],
-    ['PAID', 'REFUNDED', 'refunds are made in Stripe'],
-    ['PAID', 'CANCELLED', 'cancelling comes from Stripe'],
-    ['CANCELLED', 'SHIPPED', 'order was cancelled'],
-    ['REFUNDED', 'SHIPPED', 'order was refunded'],
-    ['PAID', 'PAID', 'no change'],
-  ])('refuses %s → %s (%s)', (from, to) => {
-    expect(canAdminChangeStatus(from, to)).toBe(false)
   })
 })
 

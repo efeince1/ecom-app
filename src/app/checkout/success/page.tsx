@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
@@ -10,6 +11,10 @@ import { auth0 } from "@/lib/auth0";
 import { getCustomerOrderBySession } from "@/lib/order-queries";
 import { formatPrice } from "@/lib/products";
 import { getStripe } from "@/lib/stripe";
+
+export const metadata: Metadata = {
+  title: "Order confirmation",
+};
 
 type SuccessPageProps = {
   searchParams: Promise<{ session_id?: string }>;

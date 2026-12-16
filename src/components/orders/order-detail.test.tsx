@@ -74,7 +74,8 @@ describe('OrderDetail', () => {
     render(<OrderDetail order={order} />)
 
     const shipping = within(screen.getByRole('region', { name: 'Shipping address' }))
-    for (const line of ['Ada Buyer', 'Main Street 1', 'Floor 2', '10115 Berlin', 'DE']) {
+    // Stripe stores the country code DE; the page shows the name
+    for (const line of ['Ada Buyer', 'Main Street 1', 'Floor 2', '10115 Berlin', 'Germany']) {
       expect(shipping.getByText(line)).toBeInTheDocument()
     }
   })

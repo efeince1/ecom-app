@@ -185,11 +185,12 @@ export function CartView() {
                     )}
                   </Link>
 
-                  <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
+                  {/* Phones: name + remove button, then quantity + total below. From sm: one row. */}
+                  <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-start gap-x-2 gap-y-3 sm:flex sm:items-center sm:gap-3">
+                    <div className="min-w-0 space-y-1 sm:flex-1">
                       <Link
                         href={`/products/${product.id}`}
-                        className="font-medium hover:underline"
+                        className="font-medium wrap-anywhere hover:underline"
                       >
                         {product.name}
                       </Link>
@@ -204,27 +205,29 @@ export function CartView() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="-mt-2 -mr-2 sm:order-last sm:m-0"
+                      onClick={() => removeItem(product.id)}
+                      aria-label={`Remove ${product.name} from cart`}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+
+                    <div className="col-span-2 flex items-center justify-between gap-3">
                       <QuantityInput
                         label={`Quantity of ${product.name}`}
                         value={item.quantity}
                         max={product.stock}
                         onChange={(value) => updateQuantity(product.id, value)}
                       />
-                      <p className="w-24 text-right font-semibold tabular-nums">
+                      <p className="text-right font-semibold tabular-nums sm:w-24">
                         {formatPrice(
                           product.priceCents * item.quantity,
                           product.currency,
                         )}
                       </p>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeItem(product.id)}
-                        aria-label={`Remove ${product.name} from cart`}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
                     </div>
                   </div>
                 </li>

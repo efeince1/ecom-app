@@ -66,5 +66,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: CUSTOMER_STATE },
       dependencies: ['setup'],
     },
+    // Phone layout checks. Logged out by default; tests that need the customer set storageState.
+    // 360 px is the narrowest common phone width: what fits here fits on larger phones too.
+    {
+      name: 'mobile',
+      testDir: './e2e/mobile',
+      testMatch: /.*\.mobile\.spec\.ts/,
+      use: { ...devices['Galaxy S8'] },
+      dependencies: ['setup'],
+    },
   ],
 })

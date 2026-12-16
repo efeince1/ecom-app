@@ -9,8 +9,12 @@ const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "MiniCommerce",
-  description: "MiniCommerce e-commerce platform",
+  // Pages set only their own part: "Products" becomes "Products | MiniCommerce"
+  title: {
+    template: "%s | MiniCommerce",
+    default: "MiniCommerce",
+  },
+  description: "Shop electronics, clothing, home and sports products at MiniCommerce.",
 };
 
 export default function RootLayout({

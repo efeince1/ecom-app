@@ -1,4 +1,5 @@
 import type { OrderItem, OrderStatus } from "@prisma/client";
+import { formatDate } from "@/lib/dates";
 
 // `satisfies` makes TypeScript check this list against the Prisma enum.
 export const ORDER_STATUSES = [
@@ -56,10 +57,6 @@ const ADMIN_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   REFUNDED: [],
 };
 
-export function canAdminChangeStatus(from: OrderStatus, to: OrderStatus): boolean {
-  return ADMIN_TRANSITIONS[from].includes(to);
-}
-
 /** The next status an admin can set, or null when the admin can't change this order */
 export function nextAdminStatus(from: OrderStatus): OrderStatus | null {
   return ADMIN_TRANSITIONS[from][0] ?? null;
@@ -75,15 +72,9 @@ export function countItems(items: Pick<OrderItem, "quantity">[]): number {
   return items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
-const orderDateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-/** "5 December 2026" */
+/** "5 December 2026", in the shop's time zone */
 export function formatOrderDate(date: Date): string {
-  return orderDateFormat.format(date);
+  return formatDate(date);
 }
 
 /** "507f1f77bcf86cd73f9a12c0" → "#3F9A12C0" */

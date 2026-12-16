@@ -96,7 +96,7 @@ test.describe('admin: product lifecycle', () => {
       await expect(productRow(page, name)).toContainText('Draft')
 
       await page.goto(`/products/${productId}`)
-      await expect(page.getByText('This page could not be found.')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
     })
 
     await test.step('delete the product', async () => {
@@ -115,7 +115,7 @@ test.describe('admin: product lifecycle', () => {
 
     await test.step('the product is gone everywhere', async () => {
       await page.goto(`/admin/products/${productId}/edit`)
-      await expect(page.getByText('This page could not be found.')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
     })
   })
 })

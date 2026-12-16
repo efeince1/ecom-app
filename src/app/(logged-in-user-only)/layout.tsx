@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth0 } from "@/lib/auth0";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 async function RequireUser({ children }: { children: React.ReactNode }) {
   const session = await auth0.getSession();
@@ -16,7 +17,7 @@ export default function LoggedInUserLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Loading...</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <RequireUser>{children}</RequireUser>
     </Suspense>
   );

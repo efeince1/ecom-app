@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ImageOff } from "lucide-react";
+import { formatCountry } from "@/lib/countries";
 import type { CustomerOrderDetail } from "@/lib/order-queries";
 import { formatPrice } from "@/lib/products";
 
@@ -67,7 +68,7 @@ export function OrderShipping({ name, address }: OrderShippingProps) {
         <p>
           {address.postalCode} {address.city}
         </p>
-        <p>{address.country}</p>
+        <p>{formatCountry(address.country)}</p>
       </address>
     </section>
   );

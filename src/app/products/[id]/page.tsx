@@ -1,27 +1,31 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ImageOff } from "lucide-react";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { Badge } from "@/components/ui/badge";
-import { prisma } from "@/lib/prisma";
-import { CATEGORY_LABELS, formatPrice, isValidObjectId } from "@/lib/products";
+import { getStoreProduct } from "@/lib/product-queries";
+import { CATEGORY_LABELS, formatPrice } from "@/lib/products";
 
 type ProductPageProps = {
   params: Promise<{ id: string }>;
 };
 
+export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
+  const product = await getStoreProduct((await params).id);
+
+  // The not-found page's own title only applies to unknown URLs, not to notFound() in a page
+  return product
+    ? { title: product.name, description: product.description.slice(0, 160) }
+    : { title: "Page not found" };
+}
+
 export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params;
 
-  if (!isValidObjectId(id)) {
-    notFound();
-  }
-
   // Customers only see active products
-  const product = await prisma.product.findFirst({
-    where: { id, isActive: true },
-  });
+  const product = await getStoreProduct(id);
 
   if (!product) {
     notFound();
@@ -32,7 +36,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <div className="space-y-6">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:min-h-11">
         <ArrowLeft className="size-4" aria-hidden="true" /> Back to products
       </Link>
 
@@ -46,6 +50,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 alt={product.name}
                 fill
                 sizes="(min-width: 768px) 50vw, 100vw"
+                // The main image is the LCP of this page
+                loading="eager"
+                fetchPriority="high"
                 className="object-cover"
               />
             ) : (

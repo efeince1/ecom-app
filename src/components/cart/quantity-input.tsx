@@ -18,7 +18,6 @@ export function QuantityInput({ value, max, onChange, label, min = 1 }: Quantity
         type="button"
         variant="ghost"
         size="icon"
-        className="size-8"
         onClick={() => onChange(value - 1)}
         disabled={value <= min}
         aria-label="Decrease quantity"
@@ -32,7 +31,6 @@ export function QuantityInput({ value, max, onChange, label, min = 1 }: Quantity
         type="button"
         variant="ghost"
         size="icon"
-        className="size-8"
         onClick={() => onChange(value + 1)}
         disabled={value >= max}
         aria-label="Increase quantity"

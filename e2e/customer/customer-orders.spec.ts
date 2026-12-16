@@ -81,7 +81,8 @@ test.describe('order detail', () => {
     await expect(page.getByText('€52.48')).toHaveCount(0)
 
     const address = page.getByRole('region', { name: 'Shipping address' })
-    for (const line of ['E2E Customer', '1 Test Street', 'Floor 2', '10115 Berlin', 'DE']) {
+    // The order stores the country code DE; the page shows the name
+    for (const line of ['E2E Customer', '1 Test Street', 'Floor 2', '10115 Berlin', 'Germany']) {
       await expect(address.getByText(line, { exact: true })).toBeVisible()
     }
 
@@ -101,14 +102,14 @@ test.describe('order detail', () => {
   test("another user's order looks like a missing page", async ({ page }) => {
     await page.goto(`/orders/${orders.someoneElses.id}`)
 
-    await expect(page.getByText(/could not be found|not found/i)).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
     await expect(page.getByText('E2E Secret Gift')).toHaveCount(0)
   })
 
   test('a malformed order id looks like a missing page', async ({ page }) => {
     await page.goto('/orders/abc')
 
-    await expect(page.getByText(/could not be found|not found/i)).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   })
 })
 

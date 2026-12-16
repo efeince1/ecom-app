@@ -1,254 +1,219 @@
 # MiniCommerce
 
-Educational full-stack e-commerce app built with Next.js for the Jr. Front End Developer course.
+[![CI](https://github.com/efeince1/ecom-app/actions/workflows/ci.yml/badge.svg)](https://github.com/efeince1/ecom-app/actions/workflows/ci.yml)
+
+A full-stack web shop with Auth0 login, Stripe Checkout and an admin area, built with Next.js 16 as the final assignment of the Jr. Front End Developer course.
+
+- **Live:** https://ecom-app-sandy-one.vercel.app
+- **Webhook service:** [ecom-backend](https://github.com/efeince1/ecom-backend) (Express on Render), which writes orders and stock and sends the confirmation email
+
+## Screenshots
+
+| Home (desktop) | Home (mobile) |
+|---|---|
+| <img src="docs/screenshots/home-desktop.png" alt="Home page on a desktop: category filter, search and product grid" width="560"> | <img src="docs/screenshots/home-mobile.png" alt="Home page on a phone" width="200"> |
+
+| Product page | Cart |
+|---|---|
+| ![Product page with price, stock and Add to cart](docs/screenshots/product.png) | ![Cart with two products and the order summary](docs/screenshots/cart.png) |
+| **My orders** | **Order detail** |
+| ![The customer's list of previous orders](docs/screenshots/my-orders.png) | ![Order detail with status steps, items and shipping address](docs/screenshots/order-detail.png) |
+| **Admin: orders** | **Admin: order detail** |
+| ![Admin order list with status filters](docs/screenshots/admin-orders.png) | ![Admin order detail with the next status button](docs/screenshots/admin-order-detail.png) |
+| **Admin: users** | |
+| ![Admin user list with order count and total spent](docs/screenshots/admin-users.png) | |
+
+Email addresses, names and shipping addresses are masked.
+
+## Assignment checklist
+
+| Requirement | Where |
+|---|---|
+| Sign up, log in, log out | Auth0 (`/auth/login`, `/auth/logout`); *Sign up* opens the Auth0 sign-up screen. `src/proxy.ts` protects the pages |
+| See and update own info (email, address) | `/profile`: name, contact email, shipping address and theme, validated with Zod and saved in MongoDB |
+| View products | `/` (product grid), `/products/[id]` (detail with stock) |
+| Cart and purchase | `/cart` (localStorage cart, prices always loaded fresh) → `POST /api/stripe/checkout` → Stripe Checkout → `/checkout/success` |
+| Previous orders | `/orders` and `/orders/[id]` with status steps, items and shipping address |
+| Order confirmation email | Sent once per order by ecom-backend through Resend |
+| Admin: product CRUD | `/admin/products`: create, edit, delete; images in Vercel Blob; every change is synced to Stripe Products and Prices |
+| Admin: all orders, status updates | `/admin/orders` (filters, pagination), `/admin/orders/[id]`: *Mark as shipped* → *Mark as delivered*; payment statuses come only from Stripe |
+| Admin: all users | `/admin/users` with search by email, order count, total spent and a link to their orders |
+| Mobile | Responsive from 375 px: menu sheet, admin tables become cards; tested in the Playwright `mobile` project |
+| Deployment | Vercel (frontend), Render (webhook service), MongoDB Atlas |
+| **Extras** | |
+| Category filter and search | `/?category=…&q=…`, shareable URLs, the search is escaped before it reaches the database |
+| Accessibility | axe (WCAG 2.1 A/AA) in the e2e tests, light and dark mode, `aria-current` navigation, focus states, labels |
+| E2E tests | 118 Playwright tests in 5 projects, real Auth0 login |
+| Idempotent webhooks | One order per Checkout Session (unique `stripeSessionId`), at-most-once email (in ecom-backend) |
+| Seed script | `npm run seed:catalog`: dry run by default, can run again (skips existing products) |
+| Admin dashboard | `/admin`: cards for orders to ship and orders that need review |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser"]
+    subgraph Vercel
+        Next["Next.js app<br/>pages, Server Actions, Route Handlers"]
+    end
+    Auth0["Auth0"]
+    Checkout["Stripe Checkout"]
+    Stripe["Stripe API<br/>products, prices, webhooks"]
+    Backend["ecom-backend<br/>Express on Render"]
+    Mongo[("MongoDB Atlas")]
+    Blob["Vercel Blob<br/>product images"]
+    Resend["Resend<br/>email"]
+
+    Browser --> Next
+    Browser -- "login" --> Auth0
+    Browser -- "pay" --> Checkout
+    Next -- "session" --> Auth0
+    Next -- "checkout session, products" --> Stripe
+    Next -- "Prisma" --> Mongo
+    Next -- "upload" --> Blob
+    Stripe -- "webhook events" --> Backend
+    Backend -- "order + stock" --> Mongo
+    Backend -- "confirmation" --> Resend
+```
+
+**Order flow.** The checkout route reads prices and stock from MongoDB (never from the browser) and creates a Stripe Checkout Session with the user's id in its metadata. After payment, Stripe sends `checkout.session.completed` to ecom-backend, which verifies the signature and saves the order and the stock change in one transaction; a repeated event finds the existing order and changes nothing. After the commit it sends the confirmation email through Resend, at most once per order. Meanwhile the success page polls `/api/orders/by-session` until the order exists, then shows it and clears the cart.
+
+```
+src/
+├── app/            # routes: storefront, cart, checkout, orders, profile, admin, api
+├── components/     # admin, cart, orders, ui (shadcn/ui)
+├── hooks/          # use-cart (localStorage, synced between tabs)
+├── lib/            # auth0, prisma, stripe, queries, validations, formatting
+└── proxy.ts        # login and admin checks before a page renders
+e2e/                # Playwright projects: setup, logged-out, admin, customer, mobile
+scripts/            # seed-catalog, sync-stripe-products
+```
 
 ## Tech stack
 
-- Next.js 16 (App Router, TypeScript, Cache Components, Route Handlers)
-- Tailwind CSS + shadcn/ui (Radix), light/dark theme with next-themes
-- Auth0 (`@auth0/nextjs-auth0` v4) for authentication and roles
-- MongoDB Atlas + Prisma 6
-- Vercel Blob for product images
-- Stripe (Products API + Checkout) for payments, test mode
-- Zod for validation
+- **Next.js 16** (App Router, Cache Components, Server Actions, Route Handlers), React 19, TypeScript
+- **Tailwind CSS 4** and shadcn/ui (Radix), light/dark theme with next-themes
+- **Auth0** (`@auth0/nextjs-auth0` v4) with an `admin` role
+- **MongoDB Atlas** with Prisma 6, **Zod** for validation
+- **Stripe** (Products, Prices, Checkout, test mode), **Vercel Blob** for images
+- **Jest** and React Testing Library, **Playwright** with axe-core, GitHub Actions
 
-## Features
+## Quality
 
-### Lesson 38 – Auth, theming and protected routes
+- **Unit tests:** 485 Jest tests in 37 files. Auth0, Prisma and Stripe are mocked at the boundary; no network or keys needed.
+- **E2E tests:** 118 Playwright tests against the running app with real Auth0, MongoDB, Stripe test mode and Vercel Blob. Projects: `setup` (logs in once as admin and customer), `logged-out`, `admin`, `customer` and `mobile` (Galaxy S8).
+- **Accessibility:** axe scans (WCAG 2.1 A/AA) of the store, cart, profile, orders and admin pages, in light mode, the home page also in dark mode and the order pages at 375 px and 1280 px.
+- **Lighthouse** (production, 16 December 2026; performance / accessibility / best practices / SEO):
 
-- Sign up, login and logout with Auth0
-- Responsive navbar (Home | Cart | Admin | Login) with cart count and mobile menu
-- Light / dark / system theme
-- Protected user routes (`/profile`), checked in `src/proxy.ts` and in the `(logged-in-user-only)` layout
-- Protected admin routes (`/admin`) using an Auth0 `admin` role; non-admins are redirected to `/unauthorized`
-- Profile page where users can update their name, contact email, theme and shipping address (saved in MongoDB)
+  | Page | Mobile | Desktop |
+  |---|---|---|
+  | Home | 94 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+  | Product | 98 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
 
-### Lesson 39 – Product management (admin)
-
-- Create product with multiple image upload (JPEG/PNG/WebP, max 2 MB each, up to 5), previews and client + server validation
-- Images are stored in Vercel Blob; their URLs in `Product.imageUrls`
-- Product list with an Edit link; edit details, remove and add images
-- `id`, `createdAt` and `updatedAt` are read-only; only whitelisted fields are saved
-- Delete with confirmation: images are removed from Vercel Blob, then the product from MongoDB
-
-### Lesson 40 – Stripe products, cart and checkout
-
-- **Stripe sync (admin):**
-  - Creating a product creates a Stripe Product with a default Price
-  - Editing updates the Stripe Product; a price or currency change creates a new Price, makes it the default and archives the old one (Stripe prices can't be changed)
-  - Deleting archives the Stripe Product and its Price (Stripe doesn't delete products with prices)
-  - Every product in MongoDB has `stripeProductId` and `stripePriceId` (required fields); existing products were synced with `scripts/sync-stripe-products.mjs`
-  - If saving to MongoDB fails, Stripe and Blob changes are rolled back
-- **Storefront:** home page with active products, product detail page (`/products/[id]`)
-- **Cart (localStorage):** add with quantity and stock limits, change quantity, remove, cart count in the navbar, sync between tabs. Prices are always loaded fresh from `GET /api/products`. One currency per cart.
-- **Checkout:** `POST /api/stripe/checkout` (Route Handler wrapped in a shared `withAuth` helper, returns 401 when logged out) reads prices and stock from MongoDB and creates a Stripe Checkout Session with `stripePriceId` line items
-- **Success page** (`/checkout/success`) verifies the session with Stripe, only shows it to the user who paid, and clears the cart; canceling returns to the cart with a message
+- **Security:**
+  - Admin access is checked three times: in `src/proxy.ts`, in the admin layout and at the start of every admin Server Action (`getAdminSession`), because actions are public endpoints.
+  - Customer queries always filter by the user id from the session, never from the URL or a form, so another user's order looks like a missing page.
+  - The product search is regex-escaped and length-limited; filters are checked against the allowed values.
+  - Prices come from the database, not from the cart. Only whitelisted form fields are saved.
+  - No secrets in the repository: `.env*` files are ignored (only `.env.example` with empty values is committed), and the whole history was scanned for keys.
 
 ## Getting started
 
 ```bash
 npm install
-npx prisma db push
+cp .env.example .env.local   # fill in the values, see below
 npm run dev
 ```
 
-Create a `.env.local` file:
-
-```env
-AUTH0_DOMAIN=
-AUTH0_CLIENT_ID=
-AUTH0_CLIENT_SECRET=
-AUTH0_SECRET=
-APP_BASE_URL=http://localhost:3000
-BLOB_READ_WRITE_TOKEN=
-STRIPE_SECRET_KEY=sk_test_...
-```
-
-And a `.env` file (used by Prisma):
-
-```env
-DATABASE_URL="mongodb+srv://<user>:<password>@<cluster>/minicommerce?retryWrites=true&w=majority"
-```
-
-### Auth0 setup
-
-- Allowed Callback URLs: `http://localhost:3000/auth/callback`
-- Allowed Logout URLs: `http://localhost:3000`
-- Create an `admin` role and a Post Login Action that adds `event.authorization.roles` to the ID token as the `https://minicommerce.app/roles` claim.
-
-### Vercel Blob setup
-
-Create a **public** Blob store connected to the Vercel project (all environments) and copy `BLOB_READ_WRITE_TOKEN` into `.env.local`:
-
-```bash
-npx vercel link
-npx vercel blob create-store minicommerce-images --access public --yes
-npx vercel env pull .env.vercel   # copy BLOB_READ_WRITE_TOKEN, then delete this file
-```
-
-### Stripe setup
-
-1. Use a Stripe **sandbox / test mode** account and copy the secret key (`sk_test_...`) from Developers → API keys into `.env.local`.
-2. Products that existed before the Stripe integration can be synced once with:
-
-   ```bash
-   node --env-file=.env --env-file=.env.local scripts/sync-stripe-products.mjs
-   ```
-
-3. Test cards: `4242 4242 4242 4242` (success), `4000 0025 0000 3155` (3D Secure), `4000 0000 0000 9995` (declined). Any future date and any CVC.
-
-## Deployment
-
-Live: **https://ecom-app-sandy-one.vercel.app** (Vercel; every push to `main` deploys to production)
+The Prisma schema is in `prisma/schema.prisma`; `npm install` runs `prisma generate`. A new database needs `npx prisma db push` once.
 
 ### Environment variables
 
-Set in Vercel → Settings → Environment Variables → Production. A change only takes effect after a new deployment.
+`.env.local` (see `.env.example`); Prisma also reads `DATABASE_URL` from `.env`:
 
 | Variable | Where it comes from |
 |---|---|
+| `DATABASE_URL` | MongoDB Atlas connection string, e.g. `mongodb+srv://<user>:<password>@<cluster>/minicommerce` |
 | `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` | Auth0 → Applications → Settings |
-| `AUTH0_SECRET` | A random 32-byte hex value, generated for production (not the local one) |
-| `APP_BASE_URL` | The production URL, without a trailing slash |
-| `STRIPE_SECRET_KEY` | Stripe → Developers → API keys (test mode) |
-| `DATABASE_URL` | MongoDB Atlas connection string |
-| `BLOB_READ_WRITE_TOKEN` | Added by Vercel when the Blob store is connected |
+| `AUTH0_SECRET` | A random 32-byte hex value (a different one for production) |
+| `APP_BASE_URL` | `http://localhost:3000`, or the production URL without a trailing slash |
+| `STRIPE_SECRET_KEY` | Stripe → Developers → API keys (test mode, `sk_test_...`) |
+| `BLOB_READ_WRITE_TOKEN` | Added by Vercel when a public Blob store is connected to the project |
+| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` | Dedicated Auth0 test users, for local e2e tests only (never on Vercel) |
 
-The `E2E_*` variables are for local tests only: never add them to Vercel.
+### Auth0
 
-### Auth0 application
+- Allowed Callback URLs: `http://localhost:3000/auth/callback`, `https://ecom-app-sandy-one.vercel.app/auth/callback`
+- Allowed Logout URLs and Web Origins: `http://localhost:3000`, `https://ecom-app-sandy-one.vercel.app`
+- Create an `admin` role and a Post Login Action that adds `event.authorization.roles` to the ID token as the `https://minicommerce.app/roles` claim.
 
-Add the production URLs and keep the `localhost` entries for development:
+### Stripe
 
-- Allowed Callback URLs: `https://ecom-app-sandy-one.vercel.app/auth/callback`
-- Allowed Logout URLs and Allowed Web Origins: `https://ecom-app-sandy-one.vercel.app`
+Use a sandbox / test mode account. Test cards: `4242 4242 4242 4242` (success), `4000 0025 0000 3155` (3D Secure), `4000 0000 0000 9995` (declined); any future date and any CVC. Products that existed before the Stripe integration were synced once with `scripts/sync-stripe-products.mjs`.
 
-### Orders
+## Seed catalog
 
-Orders and stock are written by a separate Stripe webhook service,
-[ecom-backend](https://github.com/efeince1/ecom-backend), running at https://minicommerce-backend.onrender.com.
-After checkout, the success page polls until the order appears.
+`scripts/seed-catalog.ts` adds the demo products from `scripts/catalog-data.ts` with the same steps as the admin form (validation, image upload, Stripe product and price, MongoDB). It skips products whose name already exists, so it can run again.
 
-### Try it
-
-- Pay with the test card `4242 4242 4242 4242`, any future date and any CVC. No real money is charged.
-- Test accounts are shared privately, never in this repository.
-
-### Preview deployments
-
-Pull requests get a preview build, but the app does not run there: the Auth0 and Stripe settings exist for production only.
-
-## Project structure
-
+```bash
+npm run seed:catalog              # dry run: checks data, images and the database, writes nothing
+npm run seed:catalog -- --apply   # creates the missing products
 ```
-prisma/
-└── schema.prisma                # User and Product models
-scripts/
-└── sync-stripe-products.mjs     # one-time Stripe sync for existing products
-src/
-├── app/
-│   ├── (logged-in-user-only)/   # profile
-│   ├── admin/products/          # admin product list, new, [id]/edit, actions.ts
-│   ├── api/
-│   │   ├── products/            # GET: fresh product info for the cart
-│   │   └── stripe/checkout/     # POST: create a Stripe Checkout Session
-│   ├── cart/                    # cart page
-│   ├── checkout/success/        # payment confirmation
-│   ├── products/[id]/           # product detail
-│   ├── unauthorized/
-│   ├── layout.tsx
-│   └── page.tsx                 # storefront
-├── components/
-│   ├── admin/                   # product form, delete button
-│   ├── cart/                    # add to cart, cart view, checkout button
-│   └── ui/                      # shadcn/ui
-├── hooks/use-cart.ts            # localStorage cart (useSyncExternalStore)
-├── lib/                         # auth0, prisma, blob, stripe, stripe-products, with-auth, ...
-├── types/
-└── proxy.ts                     # Auth0 + page protection
-```
+
+`--apply` writes to the database, Stripe account and Blob store of your `.env` files: with the production values the products appear on the live site at once.
 
 ## Testing
 
-Unit and snapshot tests use **Jest**, **React Testing Library** and **user-event**.
-They need no network, database or real keys: Auth0, Prisma and Stripe are mocked.
-
 ```bash
-npm test               # run all tests
-npm run test:watch     # re-run tests on save
-npm run test:coverage  # coverage report in coverage/lcov-report/index.html
+npm test                  # unit tests (Jest)
+npm run test:coverage     # coverage report in coverage/lcov-report/index.html
+npm run test:e2e          # Playwright, starts the dev server if needed
+npm run test:e2e:ui       # pick a test and watch every step
+npx playwright test --project=admin --workers=2
 ```
 
-### What is tested
+- Unit tests live next to the code (`roles.ts` → `roles.test.ts`). Server tests use the `@jest-environment node` docblock; Jest runs in UTC.
+- E2E setup: two Auth0 test users (one with the `admin` role) in `.env.local`, Stripe in test mode, and `npx playwright install chromium` once. Saved sessions go to `e2e/.auth/` (ignored by git).
+- The e2e tests use the real database. Test orders have a `cs_e2e_` session id prefix and test products an `E2E` name; both are deleted after the run. The cart's `/api/products` call and the redirect to Stripe Checkout are mocked, so no payment page is opened.
+- GitHub Actions runs lint and unit tests on every push and pull request to `main`. The e2e tests need the Auth0, MongoDB, Stripe and Blob secrets, so they run locally before each pull request.
 
-Critical, error-prone code first:
+## Deployment
 
-| Area | Files | Covers |
-|---|---|---|
-| Roles | `lib/roles.ts` | Admin detection: only real arrays in our claim, exact matches |
-| Auth guards | `proxy.ts`, `lib/admin.ts`, `lib/with-auth.ts`, `lib/user.ts` | Login redirect with `returnTo`, `/unauthorized`, 401, admin check for Server Actions, role saved to the DB |
-| Checkout | `app/api/stripe/checkout/route.ts` | Validation, stock and currency checks, prices only from the DB, `metadata.auth0UserId` |
-| Cart | `hooks/use-cart.ts` | Stock limit, currency rule, untrusted localStorage data, sync between tabs |
-| Money and input | `lib/validations/product.ts`, `lib/products.ts`, `lib/images.ts` | Price to cents (rounding, comma), formatting, ObjectIds, image limits |
-| Components | `QuantityInput`, `ProductCard`, `AddToCartButton` | User interactions, accessibility roles, one snapshot |
+- **Frontend:** Vercel; every push to `main` deploys to production. Set the variables above (except `E2E_*`) under Settings → Environment Variables; a change takes effect after the next deployment.
+- **Webhook service:** [ecom-backend](https://github.com/efeince1/ecom-backend) on Render, https://minicommerce-backend.onrender.com, registered as the Stripe webhook endpoint.
+- **Preview deployments** build every pull request, but login and checkout only work in production, where the Auth0 and Stripe settings exist.
 
-### Conventions
+## Known limitations
 
-- Test files live next to the code: `roles.ts` → `roles.test.ts`.
-- Server-side tests start with a `@jest-environment node` docblock; component tests run in jsdom.
-- Only boundaries are mocked (Auth0, Prisma, Stripe, `next/image`), never our own functions.
-- `server-only` is mapped to an empty module in `jest.config.ts`, so server files can be imported in tests.
-- Snapshots: read the diff before running `npx jest -u`; commit `.snap` files.
+- **JavaScript disabled:** pages with streamed content (the product list, orders, the profile and the admin pages) stay on their loading skeleton, because the streamed part is inserted by JavaScript.
+- **Emails:** Resend's test domain only delivers to the Resend account owner, so other customers get no email until a verified domain is set up.
+- **Cold start:** the free Render instance sleeps when idle; the first webhook after a pause can take some seconds, and the success page keeps polling meanwhile.
 
-CI (GitHub Actions) runs lint and tests on every pull request; the Vercel preview build type-checks the test files.
+## Test accounts
 
-## E2E tests (Playwright)
+Test accounts for the admin and the customer role are shared privately with the instructor.
 
-End-to-end tests drive a real browser against the running app (`npm run dev`).
-They live in `e2e/` and are named `*.spec.ts` (Jest ignores this folder).
+## Image credits
 
-### Setup
+The demo catalog uses photos from [Unsplash](https://unsplash.com), free to use under the [Unsplash License](https://unsplash.com/license).
 
-1. Two **dedicated Auth0 test users** (Username-Password, no MFA):
-   - an admin with the `admin` role
-   - a standard user without it
-2. Add them to `.env.local` (see `.env.example`):
-   `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`
-3. Stripe must be in **test mode** (`sk_test_...`); the admin test creates real Stripe products.
-4. Install the browser once: `npx playwright install chromium`
-
-### Commands
-
-```bash
-npm run test:e2e          # all e2e tests (starts the dev server if needed)
-npm run test:e2e:ui       # UI mode: pick a test, watch every step
-npm run test:e2e:report   # HTML report of the last run (screenshots + traces of failures)
-npx playwright test --project=admin   # one project only
-```
-
-### Projects
-
-| Project | Session | Covers |
-|---|---|---|
-| `setup` | – | Logs in once per run as admin and as customer through Auth0 (incl. the consent screen), checks the role, saves the session to `e2e/.auth/` (gitignored, never commit) |
-| `logged-out` | none | Protected pages redirect to Auth0 with `returnTo`; checkout API 401; checkout from the cart goes to login |
-| `admin` | admin | Product lifecycle: create with an image → admin table → shop → update → draft (hidden from the shop) → delete; form validation |
-| `customer` | standard user | Profile (view, save, errors), no access to `/admin`, cart and checkout |
-
-`logged-out`, `admin` and `customer` also run **axe** accessibility scans (WCAG 2.1 A/AA) in light mode;
-the home page is scanned in dark mode too.
-
-### What is real and what is mocked
-
-- **Real:** the browser, the app, Auth0 login (once per run), MongoDB, Stripe test mode and Vercel Blob
-  in the admin flow. Server Actions call these from the server, so the browser cannot intercept them.
-- **Mocked with `page.route`:** the cart's `/api/products` request and the redirect to Stripe Checkout,
-  so cart tests do not depend on database content and never open a real payment page.
-- The admin test creates a product named `E2E Test Lamp <timestamp>` and deletes it at the end
-  (also when a step fails). Stripe keeps archived copies in test mode.
-
-### Not in CI (yet)
-
-GitHub Actions runs lint and unit tests only. Running e2e tests in CI needs the Auth0, MongoDB,
-Stripe and Blob secrets plus the test users as GitHub secrets; until then they run locally before
-each pull request.
+| Product | Photo |
+|---|---|
+| Fjord Wireless Headphones | [C D-X](https://unsplash.com/photos/flatlay-photography-of-wireless-headphones-PDX_a_82obo) |
+| Lumo Portable Speaker | [Nicolas J Leclercq](https://unsplash.com/photos/white-and-silver-portable-speaker-on-brown-wooden-table-gbG65gRAGx4) |
+| Blick Instant Camera | [Yucel M](https://unsplash.com/photos/white-and-black-point-and-shoot-camera-x4BnjRAHa0s) |
+| Tyst Wireless Keyboard | [Clay Banks](https://unsplash.com/photos/silver-and-white-computer-keyboard-PXaQXThG1FY) |
+| Fjäll Merino Sweater | [Ruta Gudeliene](https://unsplash.com/photos/a-pile-of-sweaters-sitting-next-to-each-other-NPPlYOnhBuQ) |
+| Vinter Wool Beanie | [la crafter](https://unsplash.com/photos/gray-knitted-beanie-hat-y7NBxZuL-_w) |
+| Regn Rain Jacket | [sayan Nath](https://unsplash.com/photos/person-in-raincoat-walks-through-misty-green-hills-go7CZKrjZ8I) |
+| Mönster Wool Socks | [Anna Evans](https://unsplash.com/photos/three-pairs-of-patterned-socks-laying-on-a-white-sheet-gDtnXXUrd9k) |
+| Lera Stoneware Mug | [Samantha Ram](https://unsplash.com/photos/white-ceramic-mug-Ha5_JcYArf0) |
+| Hygge Knit Throw | [Sohail Asim](https://unsplash.com/photos/a-cream-colored-textured-towel-draped-over-a-basket-ftj5cJbA2UY) |
+| Glöd Candle Set | [Sixteen Miles Out](https://unsplash.com/photos/white-pillar-candle-on-brown-wooden-table-7rGgIDEm6GM) |
+| Ljus Table Lamp | [Joel Henry](https://unsplash.com/photos/brown-and-white-table-lamp-with-light-pdIwPL3HU2s) |
+| Balans Yoga Set | [Samantha Sheppard](https://unsplash.com/photos/a-yoga-mat-with-two-blocks-on-top-of-it-b8Q5fHBsyik) |
+| Källa Steel Bottle | [Bluewater Sweden](https://unsplash.com/photos/person-in-blue-denim-jacket-holding-stainless-steel-bottle-4Kd3svPFuEI) |
+| Vandra Daypack 28 L | [Josiah Weiss](https://unsplash.com/photos/grey-and-black-hiking-backpack-and-cyan-tumbler-on-grey-rock-during-sunset-8sjBzL1IyMo) |
+| Fika Trail Flask | [Kamil Szumotalski](https://unsplash.com/photos/man-in-blue-jacket-pouring-coffee-in-cup-outdoors-2AgviBGD4eY) |
+| Anteckna Notebook | [Kelly Sikkema](https://unsplash.com/photos/a-blank-notebook-with-a-pen-on-striped-fabric-lbUGjGg0cvM) |
+| Rost Coffee Beans 250 g | [With Mahdy](https://unsplash.com/photos/a-brown-paper-bag-sitting-on-top-of-a-white-table-wizWrRZJXSg) |

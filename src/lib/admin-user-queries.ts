@@ -1,6 +1,7 @@
 import "server-only";
 import type { Currency, Prisma } from "@prisma/client";
 import { PAGE_SIZE, parsePage, type SearchParams } from "@/lib/admin-order-queries";
+import { escapeRegex } from "@/lib/escape-regex";
 import { REVENUE_STATUSES } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
 
@@ -28,14 +29,6 @@ export function adminUsersHref({ q, page }: AdminUserFilters) {
 
   const query = params.toString();
   return query ? `/admin/users?${query}` : "/admin/users";
-}
-
-/**
- * Prisma passes "contains" to MongoDB as a regular expression without escaping it:
- * "(" would crash the query and "." would match any character.
- */
-function escapeRegex(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**

@@ -1,21 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { Suspense } from "react";
 import { ProductForm } from "@/components/admin/product-form";
+import { formatDateTime } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { centsToInput, isValidObjectId } from "@/lib/products";
 import { updateProduct } from "../../actions";
+
+// Protected by proxy.ts and the admin layout, like every page in this folder
+export const metadata: Metadata = {
+  title: "Edit product",
+};
 
 type EditProductPageProps = {
   params: Promise<{ id: string }>;
 };
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-export default async function EditProductPage({ params }: EditProductPageProps) {
+async function EditProduct({ params }: EditProductPageProps) {
   const { id } = await params;
 
   if (!isValidObjectId(id)) {
@@ -35,7 +38,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     <section className="mx-auto max-w-3xl space-y-6">
       <Link
         href="/admin/products"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-md:min-h-11"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Back to products
       </Link>
@@ -54,11 +57,11 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
           </div>
           <div>
             <dt className="text-muted-foreground">Created</dt>
-            <dd>{dateFormat.format(product.createdAt)}</dd>
+            <dd>{formatDateTime(product.createdAt)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Last updated</dt>
-            <dd>{dateFormat.format(product.updatedAt)}</dd>
+            <dd>{formatDateTime(product.updatedAt)}</dd>
           </div>
         </dl>
         <p className="text-xs text-muted-foreground">
@@ -81,5 +84,29 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
         }}
       />
     </section>
+  );
+}
+
+function EditProductSkeleton() {
+  return (
+    <div className="mx-auto max-w-3xl space-y-6" role="status">
+      <span className="sr-only">Loading product...</span>
+      <div className="h-5 w-36 animate-pulse rounded bg-muted" />
+      <div className="space-y-2">
+        <div className="h-9 w-48 animate-pulse rounded-md bg-muted" />
+        <div className="h-5 w-64 max-w-full animate-pulse rounded-md bg-muted" />
+      </div>
+      <div className="h-20 animate-pulse rounded-lg bg-muted" />
+      <div className="h-96 animate-pulse rounded-lg bg-muted" />
+    </div>
+  );
+}
+
+export default function EditProductPage({ params }: EditProductPageProps) {
+  return (
+    // Reading params and the database is dynamic: cacheComponents needs a Suspense boundary
+    <Suspense fallback={<EditProductSkeleton />}>
+      <EditProduct params={params} />
+    </Suspense>
   );
 }

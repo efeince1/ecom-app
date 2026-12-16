@@ -30,7 +30,6 @@ export const productSchema = z.object({
   isActive: z.boolean(),
 });
 
-export type ProductInput = z.output<typeof productSchema>;
 /** Reads only the fields we allow from the submitted form. */
 export function readProductForm(formData: FormData): ProductFormValues {
   const text = (key: string) => String(formData.get(key) ?? "");

@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Package, ShoppingBag, TriangleAlert, Truck, Users, type LucideIcon } from "lucide-react";
 import { auth0 } from "@/lib/auth0";
 import { prisma } from "@/lib/prisma";
+
+// Protected by proxy.ts and the admin layout, like every page in this folder
+export const metadata: Metadata = {
+  title: "Admin dashboard",
+};
 
 type DashboardCardProps = {
   href: string;
