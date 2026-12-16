@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { LAMP, mockCartProducts, seedCart } from '../helpers/cart'
-import { CUSTOMER_STATE } from '../helpers/paths'
+import { ADMIN_STATE, CUSTOMER_STATE } from '../helpers/paths'
 
 // Runs in the "mobile" project (a phone: small touch screen). See playwright.config.ts.
 
@@ -111,5 +111,46 @@ test.describe('customer', () => {
     for (const { name, fontSize } of fontSizes) {
       expect(fontSize, `font size of "${name}"`).toBeGreaterThanOrEqual(16)
     }
+  })
+})
+
+test.describe('home filters', () => {
+  test('category links and the search are big enough to tap and fit the screen', async ({ page }) => {
+    await page.goto('/')
+    const categories = page.getByRole('navigation', { name: 'Categories' }).getByRole('link')
+    await expect(categories.first()).toBeVisible()
+
+    // The row scrolls sideways on its own; the page itself must not
+    await expectNoHorizontalOverflow(page)
+
+    const heights = await categories.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))
+    for (const height of heights) {
+      expect(height, 'category link height').toBeGreaterThanOrEqual(MIN_TAP_SIZE)
+    }
+    const search = await page.getByRole('button', { name: 'Search' }).boundingBox()
+    expect(search!.height, 'Search height').toBeGreaterThanOrEqual(MIN_TAP_SIZE)
+  })
+})
+
+test.describe('admin', () => {
+  test.use({ storageState: ADMIN_STATE })
+
+  test('the product list shows cards instead of the table', async ({ page }) => {
+    await page.goto('/admin/products')
+    await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible()
+
+    const cards = page.getByRole('list', { name: 'All products' }).getByRole('listitem')
+    await expect(cards.first()).toBeVisible()
+    await expect(page.getByRole('table')).toBeHidden()
+    await expectNoHorizontalOverflow(page)
+
+    const card = cards.first()
+    await expect(card).toContainText(/Active|Draft/)
+    await expect(card).toContainText(/in stock/)
+
+    const edit = await card.getByRole('link', { name: /^Edit/ }).boundingBox()
+    expect(edit!.height, 'Edit height').toBeGreaterThanOrEqual(MIN_TAP_SIZE)
+    const remove = await card.getByRole('button', { name: 'Delete' }).boundingBox()
+    expect(remove!.height, 'Delete height').toBeGreaterThanOrEqual(MIN_TAP_SIZE)
   })
 })

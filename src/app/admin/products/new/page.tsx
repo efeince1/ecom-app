@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ProductForm } from "@/components/admin/product-form";
 import { createProduct } from "../actions";
+
+// Protected by proxy.ts and the admin layout, like every page in this folder
+export const metadata: Metadata = {
+  title: "New product",
+};
 
 export default function NewProductPage() {
   return (

@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CartView } from "@/components/cart/cart-view";
 import { CheckoutCanceledNotice } from "@/components/cart/checkout-canceled-notice";
+
+export const metadata: Metadata = {
+  title: "Your cart",
+};
 
 export default function CartPage() {
   return (

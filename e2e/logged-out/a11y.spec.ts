@@ -27,8 +27,8 @@ test.describe('dark mode', () => {
 
 test('product page', async ({ page }, testInfo) => {
   await openHomePage(page)
-  // Only inside <main>: the navbar links are list items too
-  const firstProduct = page.getByRole('main').getByRole('listitem').getByRole('link').first()
+  // By href: <main> also holds the category links, and the navbar links are list items too
+  const firstProduct = page.getByRole('main').locator('a[href^="/products/"]').first()
   test.skip((await firstProduct.count()) === 0, 'No active products in the shop')
 
   await firstProduct.click()

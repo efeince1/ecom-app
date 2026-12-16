@@ -101,14 +101,14 @@ test.describe('order detail', () => {
   test("another user's order looks like a missing page", async ({ page }) => {
     await page.goto(`/orders/${orders.someoneElses.id}`)
 
-    await expect(page.getByText(/could not be found|not found/i)).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
     await expect(page.getByText('E2E Secret Gift')).toHaveCount(0)
   })
 
   test('a malformed order id looks like a missing page', async ({ page }) => {
     await page.goto('/orders/abc')
 
-    await expect(page.getByText(/could not be found|not found/i)).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   })
 })
 

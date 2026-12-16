@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/user";
 import { ProfileForm } from "./profile-form";
+
+export const metadata: Metadata = {
+  title: "My profile",
+};
 
 export default async function ProfilePage() {
   const user = await getCurrentUser();

@@ -14,14 +14,17 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { deleteProduct } from "@/app/admin/products/actions";
 
 type DeleteProductButtonProps = {
   productId: string;
   productName: string;
+  /** Extra classes for the button, e.g. a bigger tap target on phones */
+  className?: string;
 };
 
-export function DeleteProductButton({ productId, productName }: DeleteProductButtonProps) {
+export function DeleteProductButton({ productId, productName, className }: DeleteProductButtonProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +46,7 @@ export function DeleteProductButton({ productId, productName }: DeleteProductBut
             variant="outline"
             size="sm"
             disabled={isPending}
-            className="text-destructive hover:text-destructive"
+            className={cn("text-destructive hover:text-destructive", className)}
           >
             <Trash2 className="size-4" aria-hidden="true" />
             {isPending ? "Deleting..." : "Delete"}
