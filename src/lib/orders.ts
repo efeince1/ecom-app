@@ -57,10 +57,6 @@ const ADMIN_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   REFUNDED: [],
 };
 
-export function canAdminChangeStatus(from: OrderStatus, to: OrderStatus): boolean {
-  return ADMIN_TRANSITIONS[from].includes(to);
-}
-
 /** The next status an admin can set, or null when the admin can't change this order */
 export function nextAdminStatus(from: OrderStatus): OrderStatus | null {
   return ADMIN_TRANSITIONS[from][0] ?? null;
