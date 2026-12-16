@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useCart } from "@/hooks/use-cart";
+import { ariaCurrent, isActiveLink } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 type NavUser = { name?: string; email?: string };
@@ -55,11 +56,11 @@ export function Navbar({ user, isAdmin }: NavbarProps) {
         {/* Desktop links */}
         <ul className="hidden items-center gap-1 md:flex">
           {visibleLinks.map((link) => {
-            const isActive = pathname === link.href;
+            const isActive = isActiveLink(pathname, link.href);
             return (
               <li key={link.href}>
                 <Button asChild variant="ghost" className={cn(isActive && "bg-accent")}>
-                  <Link href={link.href} aria-current={isActive ? "page" : undefined}>
+                  <Link href={link.href} aria-current={ariaCurrent(pathname, link.href)}>
                     {link.label}
                   </Link>
                 </Button>
@@ -137,9 +138,10 @@ export function Navbar({ user, isAdmin }: NavbarProps) {
                     <SheetClose asChild>
                       <Link
                         href={link.href}
+                        aria-current={ariaCurrent(pathname, link.href)}
                         className={cn(
                           "flex min-h-11 items-center rounded-md px-3 hover:bg-accent",
-                          pathname === link.href && "bg-accent font-medium"
+                          isActiveLink(pathname, link.href) && "bg-accent font-medium"
                         )}
                       >
                         {link.label}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
 import { ProductForm } from "@/components/admin/product-form";
+import { formatDateTime } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { centsToInput, isValidObjectId } from "@/lib/products";
 import { updateProduct } from "../../actions";
@@ -16,11 +17,6 @@ export const metadata: Metadata = {
 type EditProductPageProps = {
   params: Promise<{ id: string }>;
 };
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 async function EditProduct({ params }: EditProductPageProps) {
   const { id } = await params;
@@ -61,11 +57,11 @@ async function EditProduct({ params }: EditProductPageProps) {
           </div>
           <div>
             <dt className="text-muted-foreground">Created</dt>
-            <dd>{dateFormat.format(product.createdAt)}</dd>
+            <dd>{formatDateTime(product.createdAt)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Last updated</dt>
-            <dd>{dateFormat.format(product.updatedAt)}</dd>
+            <dd>{formatDateTime(product.updatedAt)}</dd>
           </div>
         </dl>
         <p className="text-xs text-muted-foreground">

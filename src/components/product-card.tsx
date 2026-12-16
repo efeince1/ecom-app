@@ -15,9 +15,11 @@ type ProductCardProps = {
     stock: number;
     imageUrls: string[];
   };
+  /** Cards in the first row: the image loads at once with high priority (it is the LCP) */
+  isAboveTheFold?: boolean;
 };
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, isAboveTheFold = false }: ProductCardProps) {
   const image = product.imageUrls[0];
   const isSoldOut = product.stock === 0;
 
@@ -33,6 +35,9 @@ export function ProductCard({ product }: ProductCardProps) {
             alt=""
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            // Next.js 16: loading + fetchPriority instead of the deprecated `priority`. The other cards stay lazy.
+            loading={isAboveTheFold ? "eager" : "lazy"}
+            fetchPriority={isAboveTheFold ? "high" : undefined}
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (

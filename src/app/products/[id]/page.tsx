@@ -50,6 +50,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 alt={product.name}
                 fill
                 sizes="(min-width: 768px) 50vw, 100vw"
+                // The main image is the LCP of this page
+                loading="eager"
+                fetchPriority="high"
                 className="object-cover"
               />
             ) : (

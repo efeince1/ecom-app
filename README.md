@@ -266,6 +266,15 @@ GitHub Actions runs lint and unit tests only. Running e2e tests in CI needs the 
 Stripe and Blob secrets plus the test users as GitHub secrets; until then they run locally before
 each pull request.
 
+## Known limitations
+
+- **JavaScript disabled:** pages with streamed content (the product list, orders, the profile and the
+  admin pages) show their loading skeleton and never finish loading, because the streamed part is
+  inserted by JavaScript.
+- **Emails:** the order confirmation email is sent through Resend with its test domain, which only
+  delivers to the email address of the Resend account owner. Other customers get no email until a
+  verified domain is set up.
+
 ## Image credits
 
 The demo catalog uses photos from [Unsplash](https://unsplash.com), free to use under the [Unsplash License](https://unsplash.com/license).

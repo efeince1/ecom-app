@@ -81,7 +81,8 @@ test.describe('order detail', () => {
     await expect(page.getByText('€52.48')).toHaveCount(0)
 
     const address = page.getByRole('region', { name: 'Shipping address' })
-    for (const line of ['E2E Customer', '1 Test Street', 'Floor 2', '10115 Berlin', 'DE']) {
+    // The order stores the country code DE; the page shows the name
+    for (const line of ['E2E Customer', '1 Test Street', 'Floor 2', '10115 Berlin', 'Germany']) {
       await expect(address.getByText(line, { exact: true })).toBeVisible()
     }
 

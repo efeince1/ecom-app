@@ -1,6 +1,10 @@
 import type { Config } from 'jest'
 import nextJest from 'next/jest.js'
 
+// Every test runs in UTC, like Vercel and GitHub Actions. Set here, before Jest starts its workers:
+// on a machine in Istanbul (UTC+3) a date test could otherwise pass by luck.
+process.env.TZ = 'UTC'
+
 // Loads next.config.ts and .env files, and compiles TS/JSX with SWC
 const createJestConfig = nextJest({ dir: './' })
 

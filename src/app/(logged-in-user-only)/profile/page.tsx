@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { formatDate } from "@/lib/dates";
 import { getCurrentUser } from "@/lib/user";
 import { ProfileForm } from "./profile-form";
 
@@ -19,7 +20,7 @@ export default async function ProfilePage() {
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">My Profile</h1>
         <p className="text-muted-foreground">
-          Member since {user.createdAt.toLocaleDateString("en-GB")} · Role: {user.role}
+          Member since {formatDate(user.createdAt)} · Role: {user.role}
         </p>
       </div>
 

@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import type { SearchParams } from "@/lib/admin-order-queries";
 import { getStoreProducts, parseProductFilters } from "@/lib/product-queries";
 
+/** Cards in the first row on desktop (lg:grid-cols-4); on phones these are the first two rows */
+const FIRST_ROW = 4;
+
 type HomePageProps = {
   searchParams: Promise<SearchParams>;
 };
@@ -36,9 +39,9 @@ async function Products({ searchParams }: HomePageProps) {
             {products.length} {products.length === 1 ? "product" : "products"}
           </p>
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
+            {products.map((product, index) => (
               <li key={product.id}>
-                <ProductCard product={product} />
+                <ProductCard product={product} isAboveTheFold={index < FIRST_ROW} />
               </li>
             ))}
           </ul>
